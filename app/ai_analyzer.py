@@ -261,14 +261,25 @@ null if required_years is null.
 - requirements: up to 6 short items (under 70 characters each) listing what the \
 posting REQUIRES: years, degree, clearance, licenses, certifications, specific \
 prior experience. Skip anything marked preferred, desired, a plus, or nice to have.
-- hard_gaps: the subset of REQUIRED items, other than years, that the candidate \
-plainly does not meet and could not meet by a start date a few months out. \
-Examples: a required certification they do not hold (PMP required), a required \
-license, a clearance type they lack that must already be active, prior experience \
-at a named company or on a named system, a degree that is required with no \
-"equivalent experience" substitution. An "ability to obtain" clearance is not a \
-gap. A degree with "may substitute equivalent experience" is not a gap. When \
-unsure, leave it out.
+- hard_gaps: REQUIRED items, other than the overall years minimum, that are \
+walls: things the candidate does not have and cannot get within about three \
+months. Only these count: a residency or work-location rule the candidate does \
+not meet; a clearance type or polygraph that must already be active and that the \
+candidate lacks; prior experience at a named company, on a named system or \
+program, or in a named operational role the candidate never held (for example \
+"fighter pilot", "prior GA aircrew"); a stated number of years in a specific \
+domain the candidate has never worked in; a degree in a named field with no \
+"or related" and no "equivalent experience" substitution, when the candidate's \
+degree is clearly outside it.
+- soft_gaps: REQUIRED items the candidate does not meet today but that are \
+fixable or arguable: a certificate or license earned by an exam or course within \
+about three months (FAA Part 107, PMP when the candidate has the experience \
+hours, a converted military rating); a degree "in X or a related field" or \
+"technical degree" when the candidate's degree is adjacent; domain or tool \
+experience the candidate has partially or could argue from related work.
+An "ability to obtain" clearance is never a gap. A degree with "may substitute \
+equivalent experience" is never a gap. Preferred items are never gaps. When \
+unsure whether something is a wall, put it in soft_gaps.
 - note: one sentence under 160 characters, addressed to the candidate as "you", \
 naming the single biggest thing between them and this role, or "You meet the \
 stated minimums." when nothing is.
@@ -281,6 +292,7 @@ class EligibilityCheck(BaseModel):
     candidate_years: int | None = None
     requirements: list[str] = []
     hard_gaps: list[str] = []
+    soft_gaps: list[str] = []
     note: str = ""
 
 
@@ -289,13 +301,18 @@ class EligibilityCheck(BaseModel):
 STRETCH_YEARS = 3
 
 
-def eligibility_verdict(required_years, candidate_years, hard_gaps, requirements_found=True):
+def eligibility_verdict(required_years, candidate_years, hard_gaps, requirements_found=True,
+                        soft_gaps=()):
     """'meets', 'stretch', 'out_of_reach' or 'unclear', computed in code so
-    every posting is held to the same rule whatever the model's mood."""
-    if not requirements_found and not required_years and not hard_gaps:
+    every posting is held to the same rule whatever the model's mood. Walls
+    (hard gaps) put a role out of reach; fixable gaps make it a stretch."""
+    if not requirements_found and not required_years and not hard_gaps and not soft_gaps:
         return "unclear"
     if hard_gaps:
         return "out_of_reach"
+    if soft_gaps:
+        years = eligibility_verdict(required_years, candidate_years, [], True)
+        return "out_of_reach" if years == "out_of_reach" else "stretch"
     if required_years and candidate_years is not None:
         short = required_years - candidate_years
         if short <= 0:
@@ -363,9 +380,12 @@ def assess_eligibility(resume_text: str, linkedin_text: str,
     if cand is not None:
         cand = max(0, min(60, int(cand)))
     gaps = [g.strip()[:90] for g in (check.hard_gaps or []) if g and g.strip()][:4]
+    soft = [g.strip()[:90] for g in (check.soft_gaps or []) if g and g.strip()][:4]
     requirements = [r.strip()[:90] for r in (check.requirements or []) if r and r.strip()][:6]
     return {
-        "verdict": eligibility_verdict(req, cand, gaps, requirements_found=bool(requirements)),
+        "verdict": eligibility_verdict(req, cand, gaps, requirements_found=bool(requirements),
+                                       soft_gaps=soft),
+        "soft_gaps": soft,
         "required_years": req,
         "candidate_years": cand,
         "requirements": requirements,

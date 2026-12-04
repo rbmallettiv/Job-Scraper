@@ -176,7 +176,7 @@ class TestDashboardApi(unittest.TestCase):
         a4 = next(j for j in self.client.get("/api/dashboard").json()["jobs"] if j["id"] == "a4")
         self.assertEqual(a4["eligibility"], {"verdict": "out_of_reach", "requiredYears": 13,
                                              "candidateYears": 8, "requirements": ["13+ years"],
-                                             "gaps": [], "note": "5 years short."})
+                                             "gaps": [], "softGaps": [], "note": "5 years short."})
 
     def test_writes_reject_bad_values_and_unknown_jobs(self):
         self.assertEqual(self.client.post("/api/jobs/a1/status", json={"status": "promoted"}).status_code, 422)

@@ -28,6 +28,13 @@ class TestVerdict(unittest.TestCase):
     def test_hard_gap_beats_years(self):
         self.assertEqual(eligibility_verdict(6, 10, ["PMP certification required"]), "out_of_reach")
 
+    def test_fixable_gap_is_a_stretch_unless_years_rule_it_out(self):
+        self.assertEqual(eligibility_verdict(3, 8, [], soft_gaps=["FAA Part 107"]), "stretch")
+        self.assertEqual(eligibility_verdict(None, None, [], requirements_found=False,
+                                             soft_gaps=["Engineering or related degree"]), "stretch")
+        self.assertEqual(eligibility_verdict(13, 8, [], soft_gaps=["FAA Part 107"]), "out_of_reach")
+        self.assertEqual(eligibility_verdict(5, 8, ["Must live in Georgia"], soft_gaps=["Part 107"]), "out_of_reach")
+
     def test_no_stated_minimum(self):
         self.assertEqual(eligibility_verdict(None, None, []), "meets")
         self.assertEqual(eligibility_verdict(None, None, [], requirements_found=False), "unclear")

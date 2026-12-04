@@ -245,6 +245,8 @@ type Eligibility = {
   candidateYears: number | null;
   requirements: string[];
   gaps: string[];
+  /** Missing today but fixable or arguable (a short course, an adjacent degree). */
+  softGaps?: string[];
   note: string;
 };
 
@@ -2134,6 +2136,11 @@ export default function App() {
                       );
                     })}
                   </ul>
+                )}
+                {(selectedJob.eligibility.softGaps ?? []).length > 0 && (
+                  <p className="muted-note">
+                    Fixable: {(selectedJob.eligibility.softGaps ?? []).join("; ")}.
+                  </p>
                 )}
                 {selectedJob.eligibility.requiredYears !== null &&
                   selectedJob.eligibility.candidateYears !== null && (

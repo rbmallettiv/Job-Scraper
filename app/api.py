@@ -114,6 +114,7 @@ def _eligibility(row):
         "candidateYears": row["elig_candidate_years"],
         "requirements": _json_list(row["elig_requirements"]),
         "gaps": _json_list(row["elig_gaps"]),
+        "softGaps": _json_list(row["elig_soft_gaps"]),
         "note": row["elig_note"] or "",
     }
 

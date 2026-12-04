@@ -305,9 +305,10 @@ def save_eligibility(c, job_id, result):
     import json
     c.execute(
         "UPDATE jobs SET elig_verdict = ?, elig_required_years = ?, elig_candidate_years = ?, "
-        "elig_requirements = ?, elig_gaps = ?, elig_note = ? WHERE id = ?",
+        "elig_requirements = ?, elig_gaps = ?, elig_soft_gaps = ?, elig_note = ? WHERE id = ?",
         (result["verdict"], result["required_years"], result["candidate_years"],
-         json.dumps(result["requirements"]), json.dumps(result["gaps"]), result["note"], job_id))
+         json.dumps(result["requirements"]), json.dumps(result["gaps"]),
+         json.dumps(result.get("soft_gaps", [])), result["note"], job_id))
 
 
 def run_eligibility(progress_callback=None, cancel_check=None, limit=ELIGIBILITY_MAX_PER_RUN):

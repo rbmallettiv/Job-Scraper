@@ -255,7 +255,8 @@ def init_db():
         # and credited, and the required items, as JSON lists.
         for col, ddl in (("elig_verdict", "TEXT NOT NULL DEFAULT ''"), ("elig_required_years", "INTEGER"),
                          ("elig_candidate_years", "INTEGER"), ("elig_requirements", "TEXT NOT NULL DEFAULT '[]'"),
-                         ("elig_gaps", "TEXT NOT NULL DEFAULT '[]'"), ("elig_note", "TEXT NOT NULL DEFAULT ''")):
+                         ("elig_gaps", "TEXT NOT NULL DEFAULT '[]'"), ("elig_note", "TEXT NOT NULL DEFAULT ''"),
+                         ("elig_soft_gaps", "TEXT NOT NULL DEFAULT '[]'")):
             if col not in existing:
                 conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {ddl}")
                 log.info(f"Migration: added jobs.{col} column")
