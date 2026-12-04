@@ -88,3 +88,7 @@ fpds.py         Federal contract awards (FPDS) per company
 tests/          Unit and API tests
 main.py         The original single-file CLI version (uses config.yaml)
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -211,7 +211,7 @@ _CUT_EXEMPT_CLEARED = f"(is_cleared = 1 AND NOT {_ENGINEERING_TITLE})"
 def save_score(c, job_id, score, summary, growth_score, growth_signals):
     """Store an AI score. Under AI_SCORE_CUTOFF the job is hidden as an auto-cut
     (never when starred or tracked, nor when clearance-required with a
-    non-engineering title: the scorer undervalues the TS/SCI advantage, but a
+    non-engineering title: the scorer undervalues a clearance advantage, but a
     clearance doesn't make engineering roles reachable); a later score at/above
     the cutoff restores auto-cut jobs only, so manual hides stay hidden."""
     c.execute(f"""
