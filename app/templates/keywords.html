@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Filters — Azimuth{% endblock %}
+{% block content %}
+
+<h1 class="text-xl font-bold mb-4 flex items-center gap-2">
+  <i data-lucide="filter" class="!w-5 !h-5 text-slate-500"></i>
+  Filters
+</h1>
+
+{% macro chiplist(items, table, label, color='emerald') %}
+<div class="bg-white border border-slate-200 rounded-lg p-4 mb-4">
+  <h2 class="text-sm font-semibold text-slate-700 mb-3">{{ label }}</h2>
+  <div class="flex flex-wrap gap-2 mb-3">
+    {% for it in items %}
+      <span class="inline-flex items-center rounded-full text-xs overflow-hidden border
+                   {% if it.enabled %}border-{{ color }}-200 bg-{{ color }}-50 text-{{ color }}-900
+                   {% else %}border-slate-200 bg-slate-50 text-slate-400{% endif %}">
+        <form method="post" action="/keywords/{{ table }}/{{ it.id }}/toggle" class="inline">
+          <button type="submit" class="px-2.5 py-1">{{ it.term }}</button>
+        </form>
+        <form method="post" action="/keywords/{{ table }}/{{ it.id }}/delete" class="inline">
+          <button type="submit"
+                  class="px-2 py-1 hover:bg-rose-100 hover:text-rose-700 border-l border-current/20"
+                  title="Delete">&times;</button>
+        </form>
+      </span>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+<!-- Include keywords -->
+{{ chiplist(include_keywords, 'keywords', 'Search Terms — title must match one of these', 'emerald') }}
+<form method="post" action="/keywords/add" class="flex gap-2 mb-6 -mt-3 ml-1">
+  <input type="hidden" name="kind" value="include">
+  <input name="term" placeholder="Add a search term (e.g. product manager)" required
+         class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded">
+  <button class="px-3 py-1.5 text-sm bg-emerald-600 text-white rounded hover:bg-emerald-700">Add</button>
+</form>
+
+<!-- Exclude title terms -->
+{{ chiplist(excl_titles, 'exclusions', 'Excluded Title Terms — job is skipped if title contains any', 'rose') }}
+<form method="post" action="/keywords/add" class="flex gap-2 mb-6 -mt-3 ml-1">
+  <input type="hidden" name="kind" value="exclude_title">
+  <input name="term" placeholder="Add an excluded term (e.g. logistics)" required
+         class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded">
+  <button class="px-3 py-1.5 text-sm bg-rose-600 text-white rounded hover:bg-rose-700">Add</button>
+</form>
+
+<!-- Excluded seniority -->
+{{ chiplist(excl_seniority, 'exclusions', 'Excluded Seniority — job is skipped if title contains any', 'amber') }}
+<form method="post" action="/keywords/add" class="flex gap-2 mb-6 -mt-3 ml-1">
+  <input type="hidden" name="kind" value="exclude_seniority">
+  <input name="term" placeholder="Add seniority to exclude (e.g. senior)" required
+         class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded">
+  <button class="px-3 py-1.5 text-sm bg-amber-600 text-white rounded hover:bg-amber-700">Add</button>
+</form>
+
+<!-- Locations -->
+{{ chiplist(locations, 'locations', 'Location Filter — job location must contain one of these', 'blue') }}
+<form method="post" action="/keywords/add" class="flex gap-2 mb-6 -mt-3 ml-1">
+  <input type="hidden" name="kind" value="location">
+  <input name="term" placeholder="Add a location (e.g. san diego)" required
+         class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded">
+  <button class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">Add</button>
+</form>
+
+{% endblock %}

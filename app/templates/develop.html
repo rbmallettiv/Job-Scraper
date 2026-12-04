@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Development Plan — Azimuth{% endblock %}
+{% block content %}
+
+<div class="flex items-start justify-between mb-1 gap-3 flex-wrap">
+  <h1 class="text-xl font-bold flex items-center gap-2">
+    <i data-lucide="trending-up" class="!w-5 !h-5 text-slate-500"></i>
+    Development Plan
+  </h1>
+  {% if ai_key_set %}
+  <form method="post" action="/develop/refresh" class="inline">
+    <button type="submit"
+            onclick="this.textContent='Analyzing (30–60s)…';this.disabled=true;this.form.submit()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-md text-sm hover:bg-slate-800 transition-colors">
+      <i data-lucide="refresh-cw" class="!w-3.5 !h-3.5"></i>
+      {% if plan_text %}Re-run analysis{% else %}Run analysis{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<p class="text-sm text-slate-500 mb-4">
+  Ranked recommendations for skills, certifications, and proof points to invest
+  in during your runway. Grounded in your actual scored job data — surfaces
+  recurring gaps from the roles you'd <em>almost</em> fit, not generic PM advice.
+  Refresh quarterly as you complete items and your data evolves.
+</p>
+
+{% set ok = request.query_params.get('ok') %}
+{% set err = request.query_params.get('err') %}
+{% if ok %}
+  <p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 mb-3">
+    ✓ Plan refreshed.
+  </p>
+{% elif err == 'no_key' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    No Anthropic API key configured. Add one in Settings.
+  </p>
+{% elif err == 'no_profile' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    Upload a resume or LinkedIn profile in Settings first.
+  </p>
+{% elif err == 'no_jobs' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    No scored jobs to analyze. Run a scrape first.
+  </p>
+{% elif err == 'gen' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    Generation failed — check Fly logs.
+  </p>
+{% endif %}
+
+{% if plan_text %}
+  {% if plan_at %}
+    <p class="text-xs text-slate-400 mb-3">Last refreshed: {{ plan_at }}</p>
+  {% endif %}
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <button onclick="navigator.clipboard.writeText(document.getElementById('plan-text').innerText);this.textContent='✓ Copied';setTimeout(()=>this.textContent='Copy',1500)"
+            class="float-right text-xs px-2 py-0.5 text-slate-600 hover:text-slate-900 border border-slate-300 rounded hover:bg-slate-50">
+      Copy
+    </button>
+    <div id="plan-text" class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{{ plan_text }}</div>
+  </div>
+{% else %}
+  <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-10 text-center text-slate-500">
+    <div class="inline-flex items-center justify-center w-12 h-12 bg-slate-100 text-slate-400 rounded-full mb-3">
+      <i data-lucide="trending-up" class="!w-6 !h-6"></i>
+    </div>
+    <p class="text-sm">No development plan yet.</p>
+    <p class="text-xs mt-2 max-w-md mx-auto">
+      Click <strong>Run analysis</strong> above. Pulls your top match jobs +
+      mid-band ("almost fits") + high-growth roles, identifies the recurring
+      gap patterns, and recommends specific certs, skills, and proof points
+      with cost / time / expected score lift for each.
+    </p>
+  </div>
+{% endif %}
+
+{% endblock %}

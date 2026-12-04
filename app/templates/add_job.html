@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Add Job — Azimuth{% endblock %}
+{% block content %}
+
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-xl font-bold mb-1 flex items-center gap-2">
+    <i data-lucide="plus-circle" class="!w-5 !h-5 text-slate-500"></i>
+    Add Job Manually
+  </h1>
+  <p class="text-sm text-slate-500 mb-6">
+    Use this to track a job that wasn't picked up by the auto-scraper —
+    typically launched from your browser bookmarklet on any careers page.
+    Manually-added jobs are flagged and won't be marked removed on scrapes.
+  </p>
+
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <form method="post" action="/jobs/add" class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Job Title *</label>
+        <input name="title" required maxlength="300"
+               value="{{ title }}"
+               class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">URL *</label>
+        <input name="url" type="url" required maxlength="1000"
+               value="{{ url }}"
+               class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Company *</label>
+        <input name="company_name" required maxlength="100" list="company-list"
+               placeholder="Anduril, Lockheed Martin, …"
+               class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        <datalist id="company-list">
+          {% for co in companies %}<option value="{{ co }}">{% endfor %}
+        </datalist>
+        <p class="text-xs text-slate-500 mt-1">
+          If new, the company is auto-created (and left disabled — won't be auto-scraped).
+        </p>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Location</label>
+        <input name="location" maxlength="200"
+               class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">
+          Description <span class="text-slate-400 font-normal">(paste from posting for AI scoring)</span>
+        </label>
+        <textarea name="description" rows="8"
+                  placeholder="Paste the job description here so AI scoring and pitch generation work…"
+                  class="w-full px-3 py-2 border border-slate-300 rounded text-sm"></textarea>
+      </div>
+      <div class="flex items-center gap-3 pt-2">
+        <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded text-sm font-medium hover:bg-emerald-700">
+          Add Job
+        </button>
+        <a href="/next" class="text-sm text-slate-600 hover:text-slate-900">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

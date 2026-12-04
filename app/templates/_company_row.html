@@ -1,0 +1,160 @@
+{# Revenue band badge — only shown for Series B and below #}
+{% macro revenue_badge(band, stage) -%}
+{%- if stage not in ('series-b', 'series-a', 'seed') -%}{# skip — only relevant for early stages #}
+{%- elif band == 'pre-revenue' -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-red-100 text-red-700 rounded uppercase tracking-wide" title="Pre-revenue — pilots/SBIRs only">$0</span>
+{%- elif band == 'under-5m' -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 rounded uppercase tracking-wide" title="< $5M ARR">&lt;$5M</span>
+{%- elif band == '5m-25m' -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded uppercase tracking-wide" title="$5–25M ARR">$5–25M</span>
+{%- elif band == '25m-100m' -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-700 rounded uppercase tracking-wide" title="$25–100M ARR">$25–100M</span>
+{%- elif band == '100m-plus' -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-700 rounded uppercase tracking-wide" title="$100M+ ARR">$100M+</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Funding stage badge (consistent across edit + display modes) #}
+{% macro stage_badge(stage) -%}
+{%- if stage == "public" -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-700 rounded uppercase tracking-wide">Public</span>
+{%- elif stage == "series-c-plus" -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-700 rounded uppercase tracking-wide">Series C+</span>
+{%- elif stage == "series-b" -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded uppercase tracking-wide">Series B</span>
+{%- elif stage == "series-a" -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 rounded uppercase tracking-wide">Series A</span>
+{%- elif stage == "seed" -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-red-100 text-red-700 rounded uppercase tracking-wide">Seed</span>
+{%- elif stage == "pe-backed" -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-purple-100 text-purple-700 rounded uppercase tracking-wide">PE-Backed</span>
+{%- elif stage == "corporate-owned" -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-200 text-slate-700 rounded uppercase tracking-wide">Corp-Owned</span>
+{%- else -%}
+  <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-500 rounded uppercase tracking-wide">—</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% if mode == "edit" %}
+<tr id="company-row-{{ co.id }}" class="bg-amber-50">
+  <td colspan="6" class="px-4 py-3">
+    <form hx-post="/companies/{{ co.id }}/edit"
+          hx-target="#company-row-{{ co.id }}"
+          hx-swap="outerHTML"
+          class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+      <input name="name" value="{{ co.name }}" required
+             class="md:col-span-3 px-2 py-1.5 border border-slate-300 rounded text-sm">
+      <input name="url" value="{{ co.url }}" required
+             class="md:col-span-4 px-2 py-1.5 border border-slate-300 rounded text-sm">
+      <select name="funding_stage"
+              class="md:col-span-1 px-2 py-1.5 border border-slate-300 rounded text-xs bg-white">
+        <option value=""              {% if not co.funding_stage %}selected{% endif %}>— Stage —</option>
+        <option value="public"        {% if co.funding_stage == 'public' %}selected{% endif %}>Public</option>
+        <option value="series-c-plus" {% if co.funding_stage == 'series-c-plus' %}selected{% endif %}>Series C+</option>
+        <option value="series-b"      {% if co.funding_stage == 'series-b' %}selected{% endif %}>Series B</option>
+        <option value="series-a"      {% if co.funding_stage == 'series-a' %}selected{% endif %}>Series A</option>
+        <option value="seed"          {% if co.funding_stage == 'seed' %}selected{% endif %}>Seed</option>
+        <option value="pe-backed"     {% if co.funding_stage == 'pe-backed' %}selected{% endif %}>PE-Backed</option>
+        <option value="corporate-owned" {% if co.funding_stage == 'corporate-owned' %}selected{% endif %}>Corp-Owned</option>
+      </select>
+      <select name="revenue_band"
+              title="Revenue band — only meaningful for Series B and below"
+              class="md:col-span-1 px-2 py-1.5 border border-slate-300 rounded text-xs bg-white">
+        <option value=""           {% if not co.revenue_band %}selected{% endif %}>— Rev —</option>
+        <option value="pre-revenue" {% if co.revenue_band == 'pre-revenue' %}selected{% endif %}>$0 (pre-rev)</option>
+        <option value="under-5m"    {% if co.revenue_band == 'under-5m' %}selected{% endif %}>&lt;$5M ARR</option>
+        <option value="5m-25m"      {% if co.revenue_band == '5m-25m' %}selected{% endif %}>$5–25M ARR</option>
+        <option value="25m-100m"    {% if co.revenue_band == '25m-100m' %}selected{% endif %}>$25–100M ARR</option>
+        <option value="100m-plus"   {% if co.revenue_band == '100m-plus' %}selected{% endif %}>$100M+ ARR</option>
+      </select>
+      <label class="md:col-span-2 flex items-center gap-1.5 text-xs text-slate-600">
+        <input type="checkbox" name="ignore_location_filter"
+               {% if co.ignore_location_filter %}checked{% endif %}>
+        Ignore loc
+      </label>
+      <input name="extra_keywords" value="{{ co.extra_keywords or '' }}"
+             placeholder="Extra title keywords for this company only, comma-separated (e.g. growth, mission success) — these also override your exclusions"
+             class="md:col-span-9 px-2 py-1.5 border border-slate-300 rounded text-xs">
+      <label class="md:col-span-3 flex items-center gap-1.5 text-xs text-slate-600"
+             title="Every role at this company comes through, no keywords or exclusions. Only applies to boards with 100 postings or fewer.">
+        <input type="checkbox" name="ignore_keyword_filter"
+               {% if co.ignore_keyword_filter %}checked{% endif %}>
+        Ignore keywords <span class="text-slate-400">(≤100 postings)</span>
+      </label>
+      <details class="md:col-span-11 mt-1" {% if co.pitch_style %}open{% endif %}>
+        <summary class="text-xs text-slate-600 cursor-pointer hover:text-slate-900 select-none">
+          {% if co.pitch_style %}📝 Pitch style guidance ({{ co.pitch_style|length }} chars){% else %}+ Add pitch style guidance{% endif %}
+        </summary>
+        <textarea name="pitch_style" rows="4"
+                  placeholder="Per-company tone/format guidance for the pitch generator. Examples: 'Direct operator-voice, anti-corporate language, 150-200 words, reference Lattice/ALTIUS' or 'Quiet substantive professionalism, focus on China-deterrence mission, 200-300 words'"
+                  class="w-full mt-1.5 px-2 py-1.5 border border-slate-300 rounded text-xs leading-snug">{{ co.pitch_style or '' }}</textarea>
+      </details>
+      <div class="md:col-span-1 flex gap-1">
+        <button type="submit"
+                class="flex-1 px-2 py-1.5 bg-slate-900 text-white rounded text-xs hover:bg-slate-800">
+          Save
+        </button>
+        <button type="button"
+                hx-get="/companies/{{ co.id }}/row"
+                hx-target="#company-row-{{ co.id }}"
+                hx-swap="outerHTML"
+                class="flex-1 px-2 py-1.5 bg-white border border-slate-300 text-slate-700 rounded text-xs hover:bg-slate-50">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </td>
+</tr>
+{% else %}
+<tr id="company-row-{{ co.id }}" class="{% if not co.enabled %}opacity-40{% endif %}">
+  <td class="pl-4 pr-1 py-2 w-8">
+    <input type="checkbox" name="ids" value="{{ co.id }}" form="bulk-delete-form"
+           class="co-select w-4 h-4 accent-rose-600 cursor-pointer"
+           data-name="{{ co.name }}" data-jobs="{{ co.active_jobs }}"
+           data-tracked="{{ co.tracked_apps or 0 }}"
+           aria-label="Select {{ co.name }}">
+  </td>
+  <td class="px-4 py-2">
+    <form method="post" action="/companies/{{ co.id }}/toggle" class="inline">
+      <button type="submit"
+              class="px-2 py-0.5 text-xs font-bold rounded
+                     {% if co.enabled %}bg-emerald-100 text-emerald-700{% else %}bg-slate-100 text-slate-500{% endif %}">
+        {{ "ON" if co.enabled else "OFF" }}
+      </button>
+    </form>
+  </td>
+  <td class="px-4 py-2 font-medium">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span>{{ co.name }}</span>
+      {{ stage_badge(co.funding_stage) }}
+      {{ revenue_badge(co.revenue_band, co.funding_stage) }}
+      {% if co.pitch_style %}
+        <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-indigo-100 text-indigo-700 rounded uppercase tracking-wide"
+              title="Custom pitch style guidance set ({{ co.pitch_style|length }} chars) — pitches for this company use a tailored voice">📝 Style</span>
+      {% endif %}
+      {% if co.ignore_location_filter %}
+        <span class="text-[10px] text-slate-400 font-normal">(ignores loc)</span>
+      {% endif %}
+      {% if co.ignore_keyword_filter %}
+        <span class="text-[10px] text-slate-400 font-normal"
+              title="Every role passes — keywords and exclusions skipped (boards ≤100 postings)">(all roles)</span>
+      {% elif co.extra_keywords %}
+        <span class="px-1.5 py-0.5 text-[10px] font-medium bg-sky-50 text-sky-700 border border-sky-200 rounded"
+              title="Extra title keywords for this company">+ {{ co.extra_keywords }}</span>
+      {% endif %}
+    </div>
+  </td>
+  <td class="px-4 py-2 text-xs text-slate-500 truncate max-w-md">{{ co.url }}</td>
+  <td class="px-4 py-2 text-right">{{ co.active_jobs }}</td>
+  <td class="px-4 py-2 text-right whitespace-nowrap">
+    <button hx-get="/companies/{{ co.id }}/edit-form"
+            hx-target="#company-row-{{ co.id }}"
+            hx-swap="outerHTML"
+            class="text-xs text-blue-600 hover:text-blue-700 mr-3">Edit</button>
+    <form method="post" action="/companies/{{ co.id }}/delete" class="inline"
+          onsubmit="return confirm('Delete {{ co.name }} and all its jobs?')">
+      <button type="submit" class="text-xs text-rose-600 hover:text-rose-700">Delete</button>
+    </form>
+  </td>
+</tr>
+{% endif %}

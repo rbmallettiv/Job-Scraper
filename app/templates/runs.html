@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}History — Azimuth{% endblock %}
+{% block content %}
+
+<div class="flex items-center justify-between mb-4">
+  <h1 class="text-xl font-bold flex items-center gap-2">
+    <i data-lucide="history" class="!w-5 !h-5 text-slate-500"></i>
+    Run History
+  </h1>
+  <a href="/next" class="text-sm text-blue-600 hover:underline">← Dashboard</a>
+</div>
+
+{% if not runs %}
+  <div class="bg-white border border-slate-200 rounded-lg p-12 text-center text-slate-500">
+    No scrapes have run yet.
+  </div>
+{% else %}
+<div class="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-50 border-b border-slate-200">
+      <tr>
+        <th class="text-left px-4 py-2 font-medium text-slate-600">Started</th>
+        <th class="text-left px-4 py-2 font-medium text-slate-600">Duration</th>
+        <th class="text-right px-4 py-2 font-medium text-slate-600">Active</th>
+        <th class="text-right px-4 py-2 font-medium text-slate-600">New</th>
+        <th class="text-right px-4 py-2 font-medium text-slate-600">Removed</th>
+        <th class="text-center px-4 py-2 font-medium text-slate-600">Email</th>
+        <th class="text-left px-4 py-2 font-medium text-slate-600">Status</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for r in runs %}
+      <tr class="{% if r.is_running %}bg-amber-50{% elif r.error %}bg-rose-50{% endif %}">
+        <td class="px-4 py-2 text-slate-700 whitespace-nowrap">{{ r.started_at }}</td>
+        <td class="px-4 py-2 text-slate-500 whitespace-nowrap">
+          {% if r.is_running %}
+            <span class="text-amber-600">running…</span>
+          {% else %}
+            {{ r.duration or '—' }}
+          {% endif %}
+        </td>
+        <td class="px-4 py-2 text-right">{{ r.jobs_total }}</td>
+        <td class="px-4 py-2 text-right {% if r.jobs_new %}font-semibold text-emerald-600{% endif %}">{{ r.jobs_new }}</td>
+        <td class="px-4 py-2 text-right {% if r.jobs_removed %}text-rose-500{% endif %}">{{ r.jobs_removed }}</td>
+        <td class="px-4 py-2 text-center">
+          {% if r.email_sent %}
+            <span class="text-emerald-600">✓</span>
+          {% else %}
+            <span class="text-slate-300">—</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-2 text-xs">
+          {% if r.error %}
+            <span class="text-rose-600" title="{{ r.error }}">{{ r.error[:60] }}{% if r.error|length > 60 %}…{% endif %}</span>
+          {% elif r.is_running %}
+            <span class="text-amber-600">In progress</span>
+          {% else %}
+            <span class="text-slate-400">OK</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="text-xs text-slate-500 mt-3">Showing the last {{ runs|length }} runs.</p>
+{% endif %}
+
+{% endblock %}

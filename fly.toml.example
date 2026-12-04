@@ -1,0 +1,24 @@
+# Fly.io configuration — pmscraper
+# Run: fly launch --copy-config --no-deploy   then   fly deploy
+app = "your-app-name"
+primary_region = "sjc"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"     # save free-tier hours
+  auto_start_machines = true
+  min_machines_running = 1        # keeps APScheduler alive for daily scrape
+
+[[mounts]]
+  source = "jobs_data"
+  destination = "/data"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  # 1GB gives Chromium enough headroom for the iCIMS + Hadrian Playwright scrapes
+  memory_mb = 1024

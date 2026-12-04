@@ -1,0 +1,33 @@
+﻿# Don't bake local data into the image — the Fly volume provides /data
+data/
+*.db
+
+# Local state files (migrated into DB already)
+seen_jobs.json
+desc_cache.json
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtualenv
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Git
+.git/
+.gitignore
+
+# Local run scripts (not needed in container)
+run.bat
+pause.bat
+setup.bat
+PAUSED

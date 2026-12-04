@@ -1,0 +1,514 @@
+{
+ "aerodome": {
+  "name": "Aerodome",
+  "ueis": {
+   "G7RHVKFXCAV8": "AERODOME, INC"
+  }
+ },
+ "aerovironment": {
+  "name": "AeroVironment",
+  "ueis": {
+   "MWKWXVSSC518": "AEROVIRONMENT, INC",
+   "P9MYM1427519": "AEROVIRONMENT INC",
+   "PN69XPUMA243": "AEROVIRONMENT, INC.",
+   "YJG1MDHLBC88": "AEROVIRONMENT, INC."
+  }
+ },
+ "air-space-intelligence": {
+  "name": "Air Space Intelligence",
+  "ueis": {
+   "GCDSAEN4J7H4": "AIR SPACE INTELLIGENCE, INC",
+   "TVPWSMPVM7J5": "AIR SPACE INTELLIGENCE FEDERAL, INC."
+  }
+ },
+ "airbase": {
+  "name": "Airbase",
+  "ueis": {}
+ },
+ "ambient-ai": {
+  "name": "Ambient.ai",
+  "ueis": {}
+ },
+ "amca": {
+  "name": "Amca",
+  "ueis": {}
+ },
+ "anduril": {
+  "name": "Anduril Industries",
+  "ueis": {
+   "JA9NV8H3L2T9": "ANDURIL INDUSTRIES, INC.",
+   "JJP3TT4EA9G7": "ANDURIL LLC",
+   "KC3CH2MSK7Q3": "ANDURIL INDUSTRIES, INC.",
+   "T7XMQQPLGTJ1": "ANDURIL INDUSTRIES, INC."
+  }
+ },
+ "anthropic": {
+  "name": "Anthropic",
+  "ueis": {
+   "SPQZL8XDKGK7": "ANTHROPIC, PBC"
+  }
+ },
+ "apex": {
+  "name": "Apex Space",
+  "ueis": {
+   "K28CM1LVN9H5": "APEX TECHNOLOGY, INC."
+  }
+ },
+ "applied-intuition": {
+  "name": "Applied Intuition",
+  "ueis": {
+   "H7TTMDDHPN23": "APPLIED INTUITION, INC.",
+   "SMM7VQCC87V3": "APPLIED INTUITION GOVERNMENT INC"
+  }
+ },
+ "armadin": {
+  "name": "Armadin",
+  "ueis": {}
+ },
+ "astranis": {
+  "name": "Astranis",
+  "ueis": {
+   "L8J4JMAP3496": "ASTRANIS SPACE TECHNOLOGIES CORP"
+  }
+ },
+ "astro-mechanica": {
+  "name": "Astro Mechanica",
+  "ueis": {
+   "K8UVNNK2PTY9": "ASTRO MECHANICA CORP"
+  }
+ },
+ "base-power": {
+  "name": "Base Power",
+  "ueis": {}
+ },
+ "boom-supersonic": {
+  "name": "Boom Supersonic",
+  "ueis": {
+   "JJHNFFYLMLE1": "BOOM TECHNOLOGY INCORPORATED",
+   "JJMCM8X7NYD1": "BOOM TECHNOLOGY, INC."
+  }
+ },
+ "c3-ai": {
+  "name": "C3.ai",
+  "ueis": {
+   "YT9GYGR24NW9": "C3.AI, INC."
+  }
+ },
+ "california-forever": {
+  "name": "California Forever",
+  "ueis": {}
+ },
+ "cape": {
+  "name": "Cape",
+  "ueis": {
+   "U42VNM49XD15": "PRIVATE TECH INC."
+  }
+ },
+ "castelion": {
+  "name": "Castelion",
+  "ueis": {
+   "U56KN6TRS3K1": "CASTELION CORPORATION"
+  }
+ },
+ "chariot-defense": {
+  "name": "Chariot Defense",
+  "ueis": {
+   "CRT5B5DNLPG9": "CHARIOT DEFENSE, INC."
+  }
+ },
+ "cowboy-space": {
+  "name": "Cowboy Space Corporation",
+  "ueis": {}
+ },
+ "crux": {
+  "name": "Crux",
+  "ueis": {}
+ },
+ "cx2": {
+  "name": "CX2",
+  "ueis": {
+   "C2LKR6FD8JK7": "CX2, INC."
+  }
+ },
+ "diode-computers": {
+  "name": "Diode Computers",
+  "ueis": {}
+ },
+ "epirus": {
+  "name": "Epirus",
+  "ueis": {
+   "JJKVLHAMFJT9": "EPIRUS, INC"
+  }
+ },
+ "exowatt": {
+  "name": "Exowatt",
+  "ueis": {}
+ },
+ "firestorm-labs": {
+  "name": "Firestorm Labs",
+  "ueis": {
+   "K9LTUS568AD7": "FIRESTORM LABS, INC."
+  }
+ },
+ "flexport": {
+  "name": "Flexport",
+  "ueis": {}
+ },
+ "flock-safety": {
+  "name": "Flock Safety",
+  "ueis": {
+   "QDLLBKCGL851": "FLOCK GROUP INC"
+  }
+ },
+ "flow": {
+  "name": "Flow",
+  "ueis": {}
+ },
+ "galadyne": {
+  "name": "Galadyne",
+  "ueis": {}
+ },
+ "govini": {
+  "name": "Govini",
+  "ueis": {
+   "C92MYZJBLR97": "POPLICUS INC (Govini legal entity)"
+  }
+ },
+ "hadrian": {
+  "name": "Hadrian",
+  "ueis": {
+   "G2G9S5DZJGP7": "HADRIAN AUTOMATION, INC."
+  }
+ },
+ "hermeus": {
+  "name": "Hermeus",
+  "ueis": {
+   "Y3D9D7QN2LP3": "HERMEUS CORP"
+  }
+ },
+ "heron-power": {
+  "name": "Heron Power",
+  "ueis": {}
+ },
+ "infinite-machine": {
+  "name": "Infinite Machine",
+  "ueis": {}
+ },
+ "ionq-capella-space": {
+  "name": "IonQ (Capella Space)",
+  "ueis": {
+   "RL5NWERCMPR3": "CAPELLA SPACE CORPORATION"
+  }
+ },
+ "joby-aviation": {
+  "name": "Joby Aviation",
+  "ueis": {
+   "DK9ED3J8KP66": "JOBY AERO INC"
+  }
+ },
+ "kaizen-labs": {
+  "name": "Kaizen Labs",
+  "ueis": {
+   "KZ7NSHFWWSF8": "KAIZEN LABORATORIES INC."
+  }
+ },
+ "kobold-metals": {
+  "name": "KoBold Metals",
+  "ueis": {}
+ },
+ "kodex": {
+  "name": "Kodex",
+  "ueis": {}
+ },
+ "labster": {
+  "name": "Labster",
+  "ueis": {}
+ },
+ "lam-research": {
+  "name": "Lam Research",
+  "ueis": {
+   "MK7WB8E5KVM4": "LAM RESEARCH CORPORATION",
+   "NB5QSAAQ1FM5": "LAM RESEARCH CORPORATION"
+  }
+ },
+ "loft-orbital": {
+  "name": "Loft Orbital",
+  "ueis": {
+   "FEDXCLHXEHQ3": "LOFT ORBITAL FEDERAL, LLC",
+   "G4ZKR2BEQMX4": "LOFT ORBITAL SOLUTIONS INC"
+  }
+ },
+ "longeye": {
+  "name": "Longeye",
+  "ueis": {}
+ },
+ "mariana-minerals": {
+  "name": "Mariana Minerals",
+  "ueis": {}
+ },
+ "method": {
+  "name": "Method",
+  "ueis": {
+   "YUTGV449NPA3": "METHOD SECURITY, INC"
+  }
+ },
+ "nationbuilder": {
+  "name": "NationBuilder",
+  "ueis": {}
+ },
+ "northwood-space": {
+  "name": "Northwood Space",
+  "ueis": {
+   "D9A6UB84TMF1": "NORTHWOOD SPACE CORP."
+  }
+ },
+ "odyssey": {
+  "name": "Odyssey",
+  "ueis": {}
+ },
+ "openai": {
+  "name": "OpenAI",
+  "ueis": {
+   "VMHYEMJA9GF4": "OPENAI PUBLIC SECTOR, LLC"
+  }
+ },
+ "palantir": {
+  "name": "Palantir",
+  "ueis": {
+   "FSY4LVSBGWB7": "PALANTIR TECHNOLOGIES INC.",
+   "HNN4F9JZWDY8": "PALANTIR USG INC"
+  }
+ },
+ "planet-labs": {
+  "name": "Planet Labs",
+  "ueis": {
+   "DFVEL86MHBN3": "PLANET LABS PBC",
+   "J12LRS548M86": "PLANET LABS FEDERAL, INC.",
+   "TFCJCMKNHT74": "PLANET LABS FEDERAL, INC.",
+   "WM89DN7V2AQ5": "PLANET LABS INC."
+  }
+ },
+ "podium": {
+  "name": "Podium Automation",
+  "ueis": {}
+ },
+ "primer-ai": {
+  "name": "Primer AI",
+  "ueis": {
+   "GWE2QWZG5CJ9": "PRIMER TECHNOLOGIES, INC."
+  }
+ },
+ "pryzm": {
+  "name": "Pryzm",
+  "ueis": {}
+ },
+ "radiant": {
+  "name": "Radiant",
+  "ueis": {
+   "EG9QH5LCUE78": "RADIANT INDUSTRIES INC",
+   "EHLLKECCBTX8": "RADIANT INDUSTRIES, INCORPORATED",
+   "SKQUBTBN4M32": "RADIANT INDUSTRIES INC"
+  }
+ },
+ "rebellion-defense": {
+  "name": "Rebellion Defense",
+  "ueis": {
+   "KV99RGJA8NK3": "REBELLION DEFENSE, LLC"
+  }
+ },
+ "reforge": {
+  "name": "Reforge",
+  "ueis": {}
+ },
+ "relativity-space": {
+  "name": "Relativity Space",
+  "ueis": {
+   "PK4MD7YUCTF2": "RELATIVITY SPACE, INC."
+  }
+ },
+ "rhombus-power": {
+  "name": "Rhombus Power",
+  "ueis": {
+   "HP2RBXXEKFX3": "RHOMBUS POWER INC"
+  }
+ },
+ "rigup": {
+  "name": "RigUp (Workrise)",
+  "ueis": {}
+ },
+ "rocket-lab": {
+  "name": "Rocket Lab",
+  "ueis": {
+   "D7NNHSFREAL3": "ROCKET LAB NATIONAL SECURITY LLC",
+   "EUXNBKLC23G1": "ROCKET LAB USA INC"
+  }
+ },
+ "rollup": {
+  "name": "Rollup",
+  "ueis": {}
+ },
+ "rune-technologies": {
+  "name": "Rune Technologies",
+  "ueis": {
+   "CFC4MEZFYTG6": "RUNE TECHNOLOGIES INC."
+  }
+ },
+ "saildrone": {
+  "name": "Saildrone",
+  "ueis": {
+   "DR4UE3MCD3K7": "SAILDRONE INC"
+  }
+ },
+ "samsara": {
+  "name": "Samsara",
+  "ueis": {
+   "NL4CX1HPVJX5": "SAMSARA INC."
+  }
+ },
+ "saronic": {
+  "name": "Saronic Technologies",
+  "ueis": {
+   "JZ14WLJDYM71": "SARONIC TECHNOLOGIES, INC"
+  }
+ },
+ "scale-ai": {
+  "name": "Scale AI",
+  "ueis": {
+   "DHU2LMKSDQD9": "SCALE AI, INC."
+  }
+ },
+ "second-front-systems": {
+  "name": "Second Front Systems",
+  "ueis": {
+   "EXHQM7EHY6Z4": "SECOND FRONT SYSTEMS, INC."
+  }
+ },
+ "senra-systems": {
+  "name": "Senra Systems",
+  "ueis": {
+   "C22ZGNERWJG9": "SENRA SYSTEMS, INC."
+  }
+ },
+ "sharp-performance": {
+  "name": "Sharp Performance",
+  "ueis": {
+   "K5E8B4TMN124": "SHARP PERFORMANCE INC."
+  }
+ },
+ "shield-ai": {
+  "name": "Shield AI",
+  "ueis": {
+   "DVEJNK717BB6": "SHIELD AI INC"
+  }
+ },
+ "shift5": {
+  "name": "Shift5",
+  "ueis": {
+   "XJKYQJGYDKM7": "SHIFT5, INC."
+  }
+ },
+ "skydio": {
+  "name": "Skydio",
+  "ueis": {
+   "LTBJCLHYL5S9": "SKYDIO, INC"
+  }
+ },
+ "skysafe": {
+  "name": "SkySafe",
+  "ueis": {
+   "EWR3KSGV1A83": "SKYSAFE, INC."
+  }
+ },
+ "slingshot-aerospace": {
+  "name": "Slingshot Aerospace",
+  "ueis": {
+   "NVX6YKTL6K97": "SLINGSHOT AEROSPACE INC",
+   "VFD5AZSECA54": "SLINGSHOT AEROSPACE LTD"
+  }
+ },
+ "smartcar": {
+  "name": "Smartcar",
+  "ueis": {}
+ },
+ "spacex": {
+  "name": "SpaceX",
+  "ueis": {
+   "C6M7C2FLKER5": "SPACE EXPLORATION TECHNOLOGIES CORP.",
+   "F7SJGCR9K7M5": "SPACE EXPLORATION TECHNOLOGIES CORP",
+   "H5JUPMRB3KX6": "SPACE EXPLORATION TECHNOLOGIES CORP"
+  }
+ },
+ "standard-nuclear": {
+  "name": "Standard Nuclear",
+  "ueis": {}
+ },
+ "swan": {
+  "name": "Swan",
+  "ueis": {}
+ },
+ "trucksmarter": {
+  "name": "TruckSmarter",
+  "ueis": {}
+ },
+ "two-six-technologies": {
+  "name": "Two Six Technologies",
+  "ueis": {
+   "EP8HTN6PUJW3": "TWO SIX LABS, LLC",
+   "M7FGX81XW593": "TWO SIX INC"
+  }
+ },
+ "ulysses": {
+  "name": "Ulysses",
+  "ueis": {}
+ },
+ "unlimited-industries": {
+  "name": "Unlimited Industries",
+  "ueis": {}
+ },
+ "uplift": {
+  "name": "Uplift",
+  "ueis": {}
+ },
+ "upsmith": {
+  "name": "UpSmith",
+  "ueis": {}
+ },
+ "vannevar-labs": {
+  "name": "Vannevar Labs",
+  "ueis": {
+   "DTMHJS23G4V7": "VANNEVAR LABS, INC."
+  }
+ },
+ "vast": {
+  "name": "Vast",
+  "ueis": {
+   "RS8ZA6X82GR6": "VAST SPACE, LLC"
+  }
+ },
+ "vatn-systems": {
+  "name": "Vatn Systems",
+  "ueis": {
+   "HCP8R11ZW1D8": "VATN SYSTEMS, INC."
+  }
+ },
+ "westmag": {
+  "name": "Westmag",
+  "ueis": {}
+ },
+ "wonderschool": {
+  "name": "Wonderschool",
+  "ueis": {}
+ },
+ "zeromark": {
+  "name": "Zeromark",
+  "ueis": {
+   "JXAUVL91Z853": "ZEROMARK, INC."
+  }
+ },
+ "zipline": {
+  "name": "Zipline",
+  "ueis": {
+   "E7TQX9MC2NN4": "ZIPLINE INTERNATIONAL INC"
+  }
+ }
+}

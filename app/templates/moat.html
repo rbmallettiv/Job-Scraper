@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Personal Moat — Azimuth{% endblock %}
+{% block content %}
+
+<div class="flex items-start justify-between mb-1 gap-3 flex-wrap">
+  <h1 class="text-xl font-bold flex items-center gap-2">
+    <i data-lucide="shield" class="!w-5 !h-5 text-slate-500"></i>
+    Personal Moat
+  </h1>
+  {% if ai_key_set %}
+  <form method="post" action="/moat/refresh" class="inline">
+    <button type="submit"
+            onclick="this.textContent='Analyzing (30–60s)…';this.disabled=true;this.form.submit()"
+            class="px-3 py-1.5 bg-slate-900 text-white rounded text-sm hover:bg-slate-800">
+      ↻ {% if moat_text %}Re-run analysis{% else %}Run analysis{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<p class="text-sm text-slate-500 mb-4">
+  Identifies the top open jobs where YOUR combination of attributes
+  (TS/SCI + aviation domain + operational leadership + transition timing)
+  faces the thinnest competition. Not just best-fit — best-fit ADJUSTED for
+  how few other candidates can credibly compete.
+</p>
+
+{% set ok = request.query_params.get('ok') %}
+{% set err = request.query_params.get('err') %}
+{% if ok %}
+  <p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 mb-3">
+    Analysis refreshed.
+  </p>
+{% elif err == 'no_key' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    No Anthropic API key configured. Add one in Settings.
+  </p>
+{% elif err == 'no_profile' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    Upload a resume or LinkedIn profile in Settings first.
+  </p>
+{% elif err == 'no_jobs' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    No active jobs to analyze. Run a scrape first.
+  </p>
+{% elif err == 'gen' %}
+  <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1 mb-3">
+    Analysis failed — check Fly logs.
+  </p>
+{% endif %}
+
+{% if moat_text %}
+  {% if moat_at %}
+    <p class="text-xs text-slate-400 mb-3">Last refreshed: {{ moat_at }}</p>
+  {% endif %}
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed font-mono">{{ moat_text }}</div>
+  </div>
+{% else %}
+  <div class="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-8 text-center text-slate-500">
+    <p class="text-sm">No moat analysis yet.</p>
+    <p class="text-xs mt-2">Click "Run analysis" above. Pulls your top 50 active jobs
+       (by AI score) and identifies where your unfair advantages compound.</p>
+  </div>
+{% endif %}
+
+{% endblock %}

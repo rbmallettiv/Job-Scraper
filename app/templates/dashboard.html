@@ -1,0 +1,936 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Azimuth{% endblock %}
+{% block content %}
+
+{#— URL builder macro ————————————————————————————————————————————————
+   Pass overrides via keyword args. Anything you don't override keeps its
+   current dashboard value. Use '' (empty string) to clear a value. —#}
+{% macro url(filters=none, comp=none, vw=none, query=none, srt=none, lc=none, trk=none, exc=none) -%}
+  {%- set f = filters if filters is not none else active_filters -%}
+  {%- set c = comp if comp is not none else active_company -%}
+  {%- set v = vw if vw is not none else view -%}
+  {%- set qv = query if query is not none else q -%}
+  {%- set s = srt if srt is not none else sort -%}
+  {%- set lv = lc if lc is not none else loc -%}
+  {%- set tv = trk if trk is not none else track -%}
+  {%- set e = exc if exc is not none else active_exclude -%}
+  {%- set ct = active_category if active_category is defined else 'defense-tech' -%}
+  {%- set sep = namespace(s="") -%}
+  /classic?
+  {%- if ct and ct != 'defense-tech' %}{{ sep.s }}category={{ ct }}{% set sep.s = "&" %}{% endif -%}
+  {%- if f %}{{ sep.s }}filters={{ f | join(",") }}{% set sep.s = "&" %}{% endif -%}
+  {%- if c %}{{ sep.s }}company={{ c | join("~") | urlencode }}{% set sep.s = "&" %}{% endif -%}
+  {%- if v == "removed" %}{{ sep.s }}view=removed{% set sep.s = "&" %}{% endif -%}
+  {%- if qv %}{{ sep.s }}q={{ qv | urlencode }}{% set sep.s = "&" %}{% endif -%}
+  {%- if s and s != "newest" %}{{ sep.s }}sort={{ s }}{% set sep.s = "&" %}{% endif -%}
+  {%- if lv %}{{ sep.s }}loc={{ lv | urlencode }}{% set sep.s = "&" %}{% endif -%}
+  {%- if tv %}{{ sep.s }}track={{ tv | urlencode }}{% set sep.s = "&" %}{% endif -%}
+  {%- if e %}{{ sep.s }}exclude={{ e | join("~") | urlencode }}{% set sep.s = "&" %}{% endif -%}
+{%- endmacro %}
+
+{#— Interview prep widget macro — mirrors _prep_widget_html() in main.py —#}
+{% macro prep_widget(job) %}
+{%- set pr = job.interview_prep or '' -%}
+<div id="prep-{{ job.id }}" class="mt-2">
+  {% if not pr %}
+    <button hx-post="/jobs/{{ job.id }}/interview-prep"
+            hx-target="#prep-{{ job.id }}"
+            hx-swap="outerHTML"
+            hx-disabled-elt="this"
+            hx-indicator="#prep-loading-{{ job.id }}"
+            class="text-xs px-2 py-1 border border-slate-300 rounded
+                   text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+      🎤 Interview prep
+    </button>
+    <span id="prep-loading-{{ job.id }}" class="htmx-indicator text-xs text-slate-400 ml-2">
+      Prepping (15–30s)…
+    </span>
+  {% else %}
+    <div class="bg-purple-50 border border-purple-200 rounded p-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-medium text-purple-900 uppercase tracking-wide">Interview Prep</span>
+        <div class="flex items-center gap-1">
+          <button onclick="navigator.clipboard.writeText(document.getElementById('prep-text-{{ job.id }}').innerText);this.textContent='✓ Copied';setTimeout(()=>this.textContent='Copy',1500)"
+                  class="text-xs px-2 py-0.5 text-slate-600 hover:text-slate-900 border border-slate-300 rounded hover:bg-white">
+            Copy
+          </button>
+          <button hx-post="/jobs/{{ job.id }}/interview-prep"
+                  hx-target="#prep-{{ job.id }}"
+                  hx-swap="outerHTML"
+                  hx-disabled-elt="this"
+                  title="Regenerate"
+                  class="text-xs px-2 py-0.5 text-slate-600 hover:text-slate-900 border border-slate-300 rounded hover:bg-white">
+            ↻
+          </button>
+          <button hx-post="/jobs/{{ job.id }}/interview-prep/clear"
+                  hx-target="#prep-{{ job.id }}"
+                  hx-swap="outerHTML"
+                  title="Clear"
+                  class="text-xs px-2 py-0.5 text-slate-600 hover:text-rose-600 border border-slate-300 rounded hover:bg-white">
+            ✕
+          </button>
+        </div>
+      </div>
+      <div id="prep-text-{{ job.id }}" class="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-mono">{{ pr }}</div>
+    </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{#— Pitch widget macro — mirrors _pitch_widget_html() in main.py —#}
+{% macro pitch_widget(job) %}
+{%- set p = job.pitch or '' -%}
+<div id="pitch-{{ job.id }}" class="mt-2">
+  {% if not p %}
+    <button hx-post="/jobs/{{ job.id }}/pitch"
+            hx-target="#pitch-{{ job.id }}"
+            hx-swap="outerHTML"
+            hx-disabled-elt="this"
+            hx-indicator="#pitch-loading-{{ job.id }}"
+            class="text-xs px-2 py-1 border border-slate-300 rounded
+                   text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+      ✍️ Draft pitch
+    </button>
+    <span id="pitch-loading-{{ job.id }}" class="htmx-indicator text-xs text-slate-400 ml-2">
+      Drafting (10–20s)…
+    </span>
+  {% else %}
+    <div class="bg-indigo-50 border border-indigo-200 rounded p-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-medium text-indigo-900 uppercase tracking-wide">AI Pitch Draft</span>
+        <div class="flex items-center gap-1">
+          <button onclick="navigator.clipboard.writeText(document.getElementById('pitch-text-{{ job.id }}').innerText);this.textContent='✓ Copied';setTimeout(()=>this.textContent='Copy',1500)"
+                  class="text-xs px-2 py-0.5 text-slate-600 hover:text-slate-900 border border-slate-300 rounded hover:bg-white">
+            Copy
+          </button>
+          <button hx-post="/jobs/{{ job.id }}/pitch"
+                  hx-target="#pitch-{{ job.id }}"
+                  hx-swap="outerHTML"
+                  hx-disabled-elt="this"
+                  title="Regenerate"
+                  class="text-xs px-2 py-0.5 text-slate-600 hover:text-slate-900 border border-slate-300 rounded hover:bg-white">
+            ↻
+          </button>
+          <button hx-post="/jobs/{{ job.id }}/pitch/clear"
+                  hx-target="#pitch-{{ job.id }}"
+                  hx-swap="outerHTML"
+                  title="Clear"
+                  class="text-xs px-2 py-0.5 text-slate-600 hover:text-rose-600 border border-slate-300 rounded hover:bg-white">
+            ✕
+          </button>
+        </div>
+      </div>
+      <div id="pitch-text-{{ job.id }}" class="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">{{ p }}</div>
+    </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{#— Tailor widget — paste a draft resume + cover letter, critique vs this job.
+    The feedback box mirrors _tailor_feedback_html() in main.py. —#}
+{% macro tailor_widget(job) %}
+{%- set ta_in = "w-full text-xs text-slate-700 placeholder-slate-300 border border-slate-200 rounded px-2 py-1.5 resize-y focus:border-amber-400 focus:outline-none transition-colors font-mono" -%}
+<div id="tailor-{{ job.id }}" class="space-y-2">
+  <div id="tailor-inputs-{{ job.id }}" class="space-y-2">
+    <textarea name="draft_resume" rows="4"
+              placeholder="Paste your draft résumé tailored for this job…"
+              hx-post="/jobs/{{ job.id }}/drafts" hx-trigger="change"
+              hx-include="#tailor-inputs-{{ job.id }}"
+              hx-target="#tailor-saved-{{ job.id }}" hx-swap="innerHTML"
+              class="{{ ta_in }}">{{ job.draft_resume or '' }}</textarea>
+    <textarea name="draft_cover" rows="4"
+              placeholder="Paste your draft cover letter…"
+              hx-post="/jobs/{{ job.id }}/drafts" hx-trigger="change"
+              hx-include="#tailor-inputs-{{ job.id }}"
+              hx-target="#tailor-saved-{{ job.id }}" hx-swap="innerHTML"
+              class="{{ ta_in }}">{{ job.draft_cover or '' }}</textarea>
+  </div>
+  <div class="flex items-center gap-2 flex-wrap">
+    <button hx-post="/jobs/{{ job.id }}/tailor"
+            hx-include="#tailor-inputs-{{ job.id }}"
+            hx-target="#tailor-fb-{{ job.id }}" hx-swap="outerHTML"
+            hx-disabled-elt="this" hx-indicator="#tailor-loading-{{ job.id }}"
+            class="text-xs px-2.5 py-1 border border-amber-300 bg-amber-50 rounded text-amber-800 hover:bg-amber-100">
+      🔍 Analyze against this job
+    </button>
+    <span id="tailor-loading-{{ job.id }}" class="htmx-indicator text-xs text-slate-400">Analyzing in depth (~45–60s)…</span>
+    <span id="tailor-saved-{{ job.id }}" class="text-xs text-slate-400"></span>
+  </div>
+  {% if job.tailor_feedback %}
+    <div id="tailor-fb-{{ job.id }}" class="mt-2 bg-amber-50 border border-amber-200 rounded p-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-medium text-amber-900 uppercase tracking-wide">Tailor Analysis</span>
+        <button hx-post="/jobs/{{ job.id }}/tailor/clear" hx-target="#tailor-fb-{{ job.id }}" hx-swap="outerHTML"
+                class="text-xs px-2 py-0.5 text-slate-600 hover:text-rose-600 border border-slate-300 rounded hover:bg-white">✕</button>
+      </div>
+      <div class="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">{{ job.tailor_feedback }}</div>
+    </div>
+  {% else %}
+    <div id="tailor-fb-{{ job.id }}"></div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{#— Status widget — rendered by _status_widget_html() in main.py —#}
+{% macro status_widget(job) %}{{ status_widget_html(job.id, job.app_status, job.archive_reason, job.app_channel)|safe }}{% endmacro %}
+
+<!-- Daily Standup — accordion: always open on desktop, collapsed by default
+     on phones (a script below closes it under 640px). The summary line keeps
+     the vitals (EAS countdown + weekly count) visible even when folded. -->
+{% set has_standup = eas_days is not none or week_apps or stale_followups or top_new_jobs or interviewing %}
+{% if has_standup %}
+<details id="standup" open
+         class="group/standup bg-white border border-slate-200 rounded-xl mb-5 shadow-sm">
+  <summary class="flex items-center justify-between flex-wrap gap-2 p-4 sm:p-5 cursor-pointer select-none
+                  list-none [&::-webkit-details-marker]:hidden">
+    <div class="flex items-center gap-2">
+      <span class="relative flex h-2 w-2">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+      </span>
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Mission Status</h2>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      {% if eas_days is not none %}
+        <span class="text-slate-400 uppercase tracking-wider text-[10px]">EAS</span>
+        <span class="font-bold px-2 py-0.5 rounded-md
+                     {% if eas_days < 0 %}bg-slate-100 text-slate-600
+                     {% elif eas_days <= 30 %}bg-rose-100 text-rose-700
+                     {% elif eas_days <= 90 %}bg-amber-100 text-amber-800
+                     {% elif eas_days <= 180 %}bg-emerald-100 text-emerald-700
+                     {% else %}bg-slate-100 text-slate-700{% endif %}">
+          {% if eas_days < 0 %}T+{{ -eas_days }}d{% else %}T-{{ eas_days }}d{% endif %}
+        </span>
+        {% if eas_milestone %}
+          <span class="text-slate-500 italic hidden md:inline">{{ eas_milestone }}</span>
+        {% endif %}
+      {% endif %}
+      <span class="font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600"
+            title="Applications submitted this week vs goal">
+        {{ week_apps }}/{{ weekly_goal }} wk
+      </span>
+      <i data-lucide="chevron-down"
+         class="!w-4 !h-4 text-slate-400 transition-transform group-open/standup:rotate-180"></i>
+    </div>
+  </summary>
+  <div class="px-4 sm:px-5 pb-4 sm:pb-5">
+  {% if eas_milestone %}
+    <p class="text-xs text-slate-500 italic md:hidden mb-3">{{ eas_milestone }}</p>
+  {% endif %}
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-4">
+
+    <!-- Weekly progress -->
+    <div class="border-l-2 border-emerald-500 pl-3 py-1">
+      <div class="flex items-center gap-1 mb-1">
+        <i data-lucide="target" class="text-emerald-600 !w-3 !h-3"></i>
+        <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">This Week</span>
+      </div>
+      <div class="text-2xl font-bold leading-none text-slate-900">
+        {{ week_apps }}<span class="text-slate-300 text-base font-normal"> / {{ weekly_goal }}</span>
+      </div>
+      {% set pct = (100 * week_apps / weekly_goal) if weekly_goal else 0 %}
+      {% if pct > 100 %}{% set pct = 100 %}{% endif %}
+      <div class="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="h-full rounded-full transition-all
+                    {% if pct >= 100 %}bg-emerald-500
+                    {% elif pct >= 50 %}bg-amber-500
+                    {% else %}bg-rose-500{% endif %}"
+             style="width:{{ pct }}%"></div>
+      </div>
+      <div class="text-[10px] text-slate-400 mt-1.5">applications submitted</div>
+    </div>
+
+    <!-- New high-score jobs -->
+    <div class="border-l-2 border-indigo-500 pl-3 py-1">
+      <div class="flex items-center gap-1 mb-1.5">
+        <i data-lucide="sparkles" class="text-indigo-600 !w-3 !h-3"></i>
+        <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">High Match · NEW</span>
+      </div>
+      {% if top_new_jobs %}
+        <ul class="space-y-1.5">
+          {% for j in top_new_jobs %}
+          <li class="text-xs leading-tight">
+            <span class="inline-block w-7 text-indigo-600 font-bold">{{ j.ai_score }}</span>
+            <span class="text-slate-700">{{ j.title[:32] }}</span>
+            <span class="text-slate-400 text-[10px]"> · {{ j.company_name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-xs text-slate-400 italic mt-2">No new high-match jobs.</p>
+      {% endif %}
+    </div>
+
+    <!-- Stale follow-ups -->
+    <div class="border-l-2 border-amber-500 pl-3 py-1">
+      <div class="flex items-center gap-1 mb-1.5">
+        <i data-lucide="clock-alert" class="text-amber-600 !w-3 !h-3"></i>
+        <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Follow Up</span>
+      </div>
+      {% if stale_followups %}
+        <ul class="space-y-1.5">
+          {% for j in stale_followups %}
+          <li class="text-xs leading-tight">
+            <span class="inline-block w-7 text-amber-600 font-bold">{{ j.days_since }}d</span>
+            <span class="text-slate-700">{{ j.title[:32] }}</span>
+            <span class="text-slate-400 text-[10px]"> · {{ j.company_name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-xs text-slate-400 italic mt-2">No stale applications.</p>
+      {% endif %}
+    </div>
+
+    <!-- Interviewing -->
+    <div class="border-l-2 border-purple-500 pl-3 py-1">
+      <div class="flex items-center gap-1 mb-1.5">
+        <i data-lucide="mic" class="text-purple-600 !w-3 !h-3"></i>
+        <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Interviewing</span>
+      </div>
+      {% if interviewing %}
+        <ul class="space-y-1.5">
+          {% for j in interviewing %}
+          <li class="text-xs leading-tight">
+            <span class="inline-block w-2 h-2 bg-purple-500 rounded-full mr-1.5 align-middle"></span>
+            <span class="text-slate-700">{{ j.title[:32] }}</span>
+            <span class="text-slate-400 text-[10px]"> · {{ j.company_name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-xs text-slate-400 italic mt-2">No active interviews.</p>
+      {% endif %}
+    </div>
+  </div>
+  </div>
+</details>
+<script>
+  // Phones open Azimuth for the job list — fold Mission Status by default
+  // there (the summary keeps EAS + weekly count visible). Desktop stays open.
+  if (window.innerWidth < 640) {
+    document.getElementById('standup').removeAttribute('open');
+  }
+</script>
+{% endif %}
+
+<!-- Stats (clickable: Active and Removed switch the view) -->
+<div class="grid grid-cols-3 gap-2 sm:gap-4 mb-5">
+  <a href="{{ url(vw='active') }}"
+     class="group bg-white border rounded-xl p-3 sm:p-4 hover:shadow-md transition-all
+            {% if view == 'active' %}border-slate-900 shadow-sm{% else %}border-slate-200 hover:border-slate-300{% endif %}">
+    <div class="flex items-center gap-1.5 mb-1">
+      <i data-lucide="layers" class="!w-3.5 !h-3.5 text-slate-400 group-hover:text-slate-700 transition-colors"></i>
+      <div class="text-[10px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">Active</div>
+    </div>
+    <div class="text-2xl sm:text-3xl font-bold leading-none">{{ active }}</div>
+  </a>
+  <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+    <div class="flex items-center gap-1.5 mb-1">
+      <i data-lucide="sparkles" class="!w-3.5 !h-3.5 text-emerald-500"></i>
+      <div class="text-[10px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">New</div>
+    </div>
+    <div class="text-2xl sm:text-3xl font-bold leading-none text-emerald-600">{{ new_count }}</div>
+  </div>
+  <a href="{{ url(vw='removed') }}"
+     class="group bg-white border rounded-xl p-3 sm:p-4 hover:shadow-md transition-all
+            {% if view == 'removed' %}border-slate-900 shadow-sm{% else %}border-slate-200 hover:border-slate-300{% endif %}">
+    <div class="flex items-center gap-1.5 mb-1">
+      <i data-lucide="trash-2" class="!w-3.5 !h-3.5 text-slate-400 group-hover:text-rose-500 transition-colors"></i>
+      <div class="text-[10px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">Removed</div>
+    </div>
+    <div class="text-2xl sm:text-3xl font-bold leading-none {% if view == 'removed' %}text-rose-500{% else %}text-slate-400{% endif %}">{{ removed }}</div>
+  </a>
+</div>
+
+{% if last_run %}
+<p class="text-xs text-slate-500 mb-2">
+  Last scrape: {{ last_run.finished_at or 'running…' }}{% if last_run.email_sent %} · email sent{% endif %}
+  {% if view == 'removed' %} · <strong class="text-rose-500">Viewing removed jobs</strong>{% endif %}
+  · <a href="/runs" class="text-blue-600 hover:underline">History</a>
+</p>
+{% endif %}
+
+<!-- Pipeline strip -->
+{% if pipeline_counts %}
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 text-xs text-slate-500">
+  <span class="font-medium text-slate-400 uppercase tracking-wide text-[10px]">Pipeline</span>
+  {% for val, label in app_statuses %}
+    {% if pipeline_counts.get(val, 0) > 0 %}
+    <a href="{{ url(trk=val) }}"
+       class="inline-flex items-center gap-1 hover:text-slate-900
+              {% if track == val %}font-semibold text-slate-800{% endif %}">
+      <span class="w-1.5 h-1.5 rounded-full
+                   {% if val == 'applied' %}bg-blue-500
+                   {% elif val == 'interviewing' %}bg-purple-500
+                   {% elif val == 'offer' %}bg-emerald-500
+                   {% elif val == 'passed' %}bg-slate-400
+                   {% else %}bg-slate-300{% endif %}"></span>
+      {{ label }}: {{ pipeline_counts.get(val, 0) }}
+    </a>
+    {% endif %}
+  {% endfor %}
+  {% if track %}
+  <a href="{{ url(trk='') }}" class="text-slate-400 hover:text-slate-700">✕ Clear</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Search + sort row -->
+<div class="flex flex-col sm:flex-row gap-2 mb-3">
+  <form method="get" action="/classic" class="flex-1 flex gap-2">
+    {# preserve current filters/company/view/sort on submit #}
+    {% if active_filters %}<input type="hidden" name="filters" value="{{ active_filters | join(',') }}">{% endif %}
+    {% if active_company %}<input type="hidden" name="company" value="{{ active_company | join('~') }}">{% endif %}
+    {% if active_exclude %}<input type="hidden" name="exclude" value="{{ active_exclude | join('~') }}">{% endif %}
+    {% if active_category and active_category != 'defense-tech' %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+    {% if view == 'removed' %}<input type="hidden" name="view" value="removed">{% endif %}
+    {% if sort and sort != 'newest' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+    {% if loc %}<input type="hidden" name="loc" value="{{ loc }}">{% endif %}
+    {% if track %}<input type="hidden" name="track" value="{{ track }}">{% endif %}
+    <div class="flex-1 relative">
+      <i data-lucide="search" class="!w-4 !h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+      <input name="q" value="{{ q }}" placeholder="Search title…"
+             class="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-md text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-200 transition-all">
+    </div>
+    <button type="submit"
+            class="px-3 py-1.5 bg-slate-900 text-white rounded-md text-sm hover:bg-slate-800 transition-colors">
+      Search
+    </button>
+    {% if q %}
+      <a href="{{ url(query='') }}"
+         class="px-3 py-1.5 border border-slate-300 rounded-md text-sm bg-white text-slate-600 hover:bg-slate-50 transition-colors">
+        Clear
+      </a>
+    {% endif %}
+  </form>
+  <div class="flex items-center gap-2 flex-wrap">
+    {% if location_options %}
+    <label class="text-xs text-slate-500 whitespace-nowrap">Location:</label>
+    <select onchange="window.location = this.value"
+            class="px-2 py-1.5 border rounded text-sm bg-white
+                   {% if loc %}border-slate-900 ring-1 ring-slate-900{% else %}border-slate-300{% endif %}">
+      <option value="{{ url(lc='') }}" {% if not loc %}selected{% endif %}>All locations</option>
+      {% for term in location_options %}
+        <option value="{{ url(lc=term) }}" {% if loc == term %}selected{% endif %}>{{ term }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    <label class="text-xs text-slate-500 whitespace-nowrap">Sort:</label>
+    <select onchange="window.location = this.value"
+            class="px-2 py-1.5 border border-slate-300 rounded text-sm bg-white">
+      {% for key, label in sort_options %}
+        <option value="{{ url(srt=key) }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+
+<!-- Saved view presets -->
+<div class="flex flex-wrap items-start gap-2 mb-3">
+  <span class="text-xs text-slate-500 mt-1.5">Saved views:</span>
+  {% for p in presets %}
+    <span class="inline-flex items-center rounded-full border border-slate-300 bg-white text-sm overflow-hidden">
+      <a href="/classic?{{ p.query_string }}"
+         class="pl-3 pr-2 py-1 text-slate-700 hover:bg-slate-50">{{ p.name }}</a>
+      <form method="post" action="/presets/{{ p.id }}/delete" class="inline">
+        <button type="submit"
+                class="px-2 py-1 text-slate-400 border-l border-slate-200 hover:text-rose-500 hover:bg-slate-50"
+                title="Delete saved view">×</button>
+      </form>
+    </span>
+  {% endfor %}
+  <details class="inline-block">
+    <summary class="px-3 py-1 text-sm rounded-full border border-dashed border-slate-400
+                    bg-white text-slate-600 hover:bg-slate-50 cursor-pointer select-none
+                    list-none [&::-webkit-details-marker]:hidden">
+      + Save current view
+    </summary>
+    <form method="post" action="/presets/save"
+          class="mt-2 flex gap-2 items-center bg-white border border-slate-200 rounded-lg p-2">
+      <input type="hidden" name="filters" value="{{ active_filters | join(',') }}">
+      <input type="hidden" name="company" value="{{ active_company | join('~') }}">
+      <input type="hidden" name="exclude" value="{{ active_exclude | join('~') }}">
+      <input type="hidden" name="category" value="{{ active_category }}">
+      <input type="hidden" name="view" value="{{ view }}">
+      <input type="hidden" name="q" value="{{ q }}">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input type="hidden" name="loc" value="{{ loc }}">
+      <input name="name" placeholder="Name this view" required maxlength="60"
+             class="px-3 py-1.5 border border-slate-300 rounded text-sm">
+      <button type="submit"
+              class="px-3 py-1.5 bg-slate-900 text-white rounded text-sm hover:bg-slate-800 whitespace-nowrap">
+        Save
+      </button>
+    </form>
+  </details>
+</div>
+
+<!-- Filter chips (multi-select — click to toggle, all active filters are ANDed) -->
+<div class="flex flex-wrap gap-2 mb-1">
+  {% if view == 'active' %}
+    {% set chips = [('new','New'),('growth','🚀 Growth'),('clearance','Clearance'),
+                    ('eng_degree','Eng Degree'),('open_degree','Open Degree'),
+                    ('starred','Starred'),('hide_series_a','Hide Series A'),
+                    ('mature_only','Mature only'),('hide_pre_revenue','Hide pre-rev')] %}
+  {% else %}
+    {% set chips = [('growth','🚀 Growth'),('clearance','Clearance'),
+                    ('eng_degree','Eng Degree'),('open_degree','Open Degree'),
+                    ('starred','Starred'),('hide_series_a','Hide Series A'),
+                    ('mature_only','Mature only'),('hide_pre_revenue','Hide pre-rev')] %}
+  {% endif %}
+
+  {% if active_filters %}
+  <a href="{{ url(filters=[]) }}"
+     class="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-full border bg-slate-900 text-white border-slate-900 hover:bg-slate-800 transition-colors">
+    <i data-lucide="x" class="!w-3 !h-3"></i>
+    Clear filters
+  </a>
+  {% endif %}
+
+  {% for val, label in chips %}
+    {% set ns = namespace(new_filters=[]) %}
+    {% if val in active_filters %}
+      {% for f in active_filters %}{% if f != val %}{% set ns.new_filters = ns.new_filters + [f] %}{% endif %}{% endfor %}
+    {% else %}
+      {% set ns.new_filters = active_filters + [val] %}
+    {% endif %}
+    <a href="{{ url(filters=ns.new_filters) }}"
+       class="px-3 py-1.5 text-sm rounded-full border transition-colors
+              {% if val in active_filters %}bg-slate-900 text-white border-slate-900 hover:bg-slate-800
+              {% else %}bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400{% endif %}">
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+{% if active_filters %}
+<p class="text-xs text-slate-500 mb-3">Showing jobs matching <strong>all</strong> selected filters.</p>
+{% else %}
+<div class="mb-3"></div>
+{% endif %}
+
+<!-- Companies: multi-select popover + selected/excluded chips -->
+<div class="flex flex-wrap items-center gap-2 mb-6">
+  <details class="relative" id="company-picker">
+    <summary class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md border cursor-pointer select-none
+                    list-none [&::-webkit-details-marker]:hidden transition-colors
+                    {% if active_company %}bg-slate-900 text-white border-slate-900 hover:bg-slate-800
+                    {% else %}bg-white text-slate-700 border-slate-300 hover:bg-slate-50{% endif %}">
+      <i data-lucide="building-2" class="!w-3.5 !h-3.5"></i>
+      Companies{% if active_company %} · {{ active_company | length }}{% endif %}
+      <i data-lucide="chevron-down" class="!w-3 !h-3 opacity-60"></i>
+    </summary>
+    <div class="absolute left-0 top-full mt-1.5 z-40 w-80 bg-white border border-slate-200 rounded-xl shadow-lg p-3">
+      <form method="get" action="/classic"
+            onsubmit="this.company.value=[...this.querySelectorAll('.co-cb:checked')].map(c=>c.value).join('~');">
+        <input type="hidden" name="company" value="">
+        {% if active_filters %}<input type="hidden" name="filters" value="{{ active_filters | join(',') }}">{% endif %}
+        {% if active_exclude %}<input type="hidden" name="exclude" value="{{ active_exclude | join('~') }}">{% endif %}
+        {% if active_category and active_category != 'defense-tech' %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+        {% if view == 'removed' %}<input type="hidden" name="view" value="removed">{% endif %}
+        {% if sort and sort != 'newest' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        {% if loc %}<input type="hidden" name="loc" value="{{ loc }}">{% endif %}
+        {% if track %}<input type="hidden" name="track" value="{{ track }}">{% endif %}
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5 px-1">
+          Check any number · ✕ hides a company entirely
+        </div>
+        <div class="max-h-72 overflow-y-auto scrollbar-thin divide-y divide-slate-50 mb-2">
+          {% for co in companies %}
+            {% if co.n > 0 and co.name not in active_exclude %}
+            <div class="flex items-center gap-1 group/co">
+              <label class="flex-1 flex items-center gap-2 px-1.5 py-1.5 text-sm text-slate-700 rounded cursor-pointer hover:bg-slate-50">
+                <input type="checkbox" value="{{ co.name }}"
+                       {% if co.name in active_company %}checked{% endif %}
+                       class="co-cb w-3.5 h-3.5 rounded border-slate-300 accent-slate-900">
+                <span class="flex-1 truncate">{{ co.name }}</span>
+                <span class="text-xs text-slate-400">{{ co.n }}</span>
+              </label>
+              <a href="{{ url(comp=(active_company | reject('equalto', co.name) | list), exc=active_exclude + [co.name]) }}"
+                 title="Exclude {{ co.name }}"
+                 class="px-1.5 py-1 text-xs text-slate-300 rounded opacity-0 group-hover/co:opacity-100 hover:text-rose-600 hover:bg-rose-50">✕</a>
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="submit"
+                  class="flex-1 px-3 py-1.5 bg-slate-900 text-white rounded-md text-sm hover:bg-slate-800">
+            Apply
+          </button>
+          <a href="{{ url(comp=[]) }}"
+             class="px-3 py-1.5 border border-slate-300 rounded-md text-sm text-slate-600 hover:bg-slate-50">
+            All companies
+          </a>
+        </div>
+      </form>
+    </div>
+  </details>
+
+  {# Selected companies as removable chips #}
+  {% for name in active_company %}
+    <a href="{{ url(comp=(active_company | reject('equalto', name) | list)) }}"
+       title="Remove {{ name }} from selection"
+       class="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full border
+              border-slate-700 bg-slate-700 text-white hover:bg-slate-600">
+      {{ name }} <span class="opacity-70">✕</span>
+    </a>
+  {% endfor %}
+
+  {# Excluded companies (click to re-include) #}
+  {% if active_exclude %}
+    <span class="text-xs font-medium text-slate-400 ml-1">Excluded:</span>
+    {% for name in active_exclude %}
+      <a href="{{ url(exc=(active_exclude | reject('equalto', name) | list)) }}" title="Re-include {{ name }}"
+         class="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full border
+                border-rose-200 bg-rose-50 text-rose-600 line-through hover:no-underline hover:bg-rose-100">
+        {{ name }} <i data-lucide="rotate-ccw" class="!w-3 !h-3"></i>
+      </a>
+    {% endfor %}
+    <a href="{{ url(exc=[]) }}" class="text-xs text-slate-400 hover:text-slate-700 underline">show all</a>
+  {% endif %}
+</div>
+
+<!-- Job list -->
+{% if not jobs %}
+  <div class="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+    <div class="inline-flex items-center justify-center w-12 h-12 bg-slate-100 text-slate-400 rounded-full mb-3">
+      <i data-lucide="inbox" class="!w-6 !h-6"></i>
+    </div>
+    <p class="text-sm text-slate-500">
+      {% if q and loc %}
+        No jobs matching <strong class="text-slate-700">"{{ q }}"</strong> in <strong class="text-slate-700">{{ loc }}</strong>.
+      {% elif q %}
+        No jobs matching <strong class="text-slate-700">"{{ q }}"</strong>.
+      {% elif loc %}
+        No jobs in <strong class="text-slate-700">{{ loc }}</strong> match the current filters.
+      {% elif view == 'removed' %}
+        No removed jobs match the current filters.
+      {% else %}
+        No matching jobs yet. Click <strong class="text-slate-700">Run Scrape</strong> in the top nav.
+      {% endif %}
+    </p>
+  </div>
+{% else %}
+<div class="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden shadow-sm">
+  {% for job in jobs %}
+  <div class="group/card p-3 sm:p-4 hover:bg-slate-50/80 transition-colors relative
+              {% if view == 'removed' %}opacity-75{% endif %}">
+    <div class="flex items-start gap-3">
+      <!-- Bulk select checkbox -->
+      {% if view == 'active' %}
+      <label class="flex-shrink-0 pt-1 opacity-0 group-hover/card:opacity-100 has-[:checked]:opacity-100 transition-opacity cursor-pointer">
+        <input type="checkbox" class="job-checkbox w-4 h-4 rounded border-slate-400
+                                       text-slate-900 focus:ring-2 focus:ring-slate-400 focus:ring-offset-0
+                                       cursor-pointer accent-slate-900"
+               data-job-id="{{ job.id }}">
+      </label>
+      {% endif %}
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          {% if view == 'removed' %}
+            <span class="px-2 py-0.5 text-xs font-bold text-white bg-rose-500 rounded">REMOVED</span>
+          {% elif job.is_new %}
+            <span class="px-2 py-0.5 text-xs font-bold text-white bg-emerald-500 rounded">NEW</span>
+          {% endif %}
+          {% if ai_key_set %}
+          <span id="score-{{ job.id }}" class="inline-flex items-center gap-1">
+            {% if job.ai_score is not none %}
+              <span class="px-2 py-0.5 text-xs font-bold text-white rounded
+                           {% if job.ai_score >= 75 %}bg-emerald-600
+                           {% elif job.ai_score >= 50 %}bg-amber-500
+                           {% else %}bg-slate-400{% endif %}">
+                {{ job.ai_score }}% MATCH
+              </span>
+            {% endif %}
+            <button hx-post="/jobs/{{ job.id }}/rescore"
+                    hx-target="#score-{{ job.id }}"
+                    hx-swap="outerHTML"
+                    hx-disabled-elt="this"
+                    class="text-slate-400 hover:text-slate-700 p-0.5 rounded transition-colors"
+                    title="{% if job.ai_score is not none %}Re-score{% else %}Score this job{% endif %}">
+              {% if job.ai_score is not none %}
+                <i data-lucide="refresh-cw" class="!w-3 !h-3"></i>
+              {% else %}
+                <span class="text-xs px-1">Score</span>
+              {% endif %}
+            </button>
+          </span>
+          {% endif %}
+          {% if job.growth_score and job.growth_score >= 60 %}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 rounded"
+                  title="Growth signals: {{ (job.growth_signals or '').replace(',', ', ') }}">
+              <i data-lucide="rocket" class="!w-3 !h-3"></i>
+              {{ job.growth_score }}% GROWTH
+            </span>
+          {% endif %}
+          {% if job.is_cleared %}
+            <span class="px-2 py-0.5 text-xs font-bold text-white bg-amber-500 rounded">CLEARANCE</span>
+          {% endif %}
+          {% if job.degree == 'engineering' %}
+            <span class="px-2 py-0.5 text-xs font-bold text-white bg-rose-500 rounded">ENG DEGREE</span>
+          {% elif job.degree == 'non-engineering' %}
+            <span class="px-2 py-0.5 text-xs font-bold text-white bg-indigo-500 rounded">OPEN DEGREE</span>
+          {% endif %}
+          <span class="text-xs text-slate-500">{{ job.company_name }}</span>
+          {%- if job.funding_stage == 'public' %}<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-blue-100 text-blue-700 rounded uppercase">Public</span>
+          {%- elif job.funding_stage == 'series-c-plus' %}<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-emerald-100 text-emerald-700 rounded uppercase">C+</span>
+          {%- elif job.funding_stage == 'series-b' %}<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-amber-100 text-amber-800 rounded uppercase">Ser B</span>
+          {%- elif job.funding_stage == 'series-a' %}<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-rose-100 text-rose-700 rounded uppercase">Ser A</span>
+          {%- elif job.funding_stage == 'seed' %}<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-red-100 text-red-700 rounded uppercase">Seed</span>
+          {%- elif job.funding_stage == 'pe-backed' %}<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-purple-100 text-purple-700 rounded uppercase">PE</span>
+          {%- elif job.funding_stage == 'corporate-owned' %}<span class="px-1.5 py-0.5 text-[9px] font-semibold bg-slate-200 text-slate-700 rounded uppercase">Corp</span>
+          {%- endif %}
+          {% if view == 'removed' and job.last_seen %}
+            <span class="text-xs text-slate-400">removed after {{ job.last_seen[:10] }}</span>
+          {% endif %}
+        </div>
+        <a href="{{ job.url }}" target="_blank"
+           class="text-base font-semibold {% if view == 'removed' %}text-slate-500 line-through{% else %}text-blue-700{% endif %} hover:underline">{{ job.title }}</a>
+        {% if job.location or job.days_posted is not none or job.salary_min %}
+          <div class="flex flex-wrap items-center gap-x-2 text-sm text-slate-500 mt-0.5">
+            {% if job.location %}<span>{{ job.location }}</span>{% endif %}
+            {% if job.salary_min %}
+              <span class="text-xs font-medium text-emerald-700">
+                ${{ (job.salary_min / 1000) | int }}K{%- if job.salary_max and job.salary_max != job.salary_min %}–${{ (job.salary_max / 1000) | int }}K{%- endif %}
+              </span>
+            {% endif %}
+            {% if job.days_posted is not none %}
+              {% if job.days_posted == 0 %}
+                <span class="text-xs font-medium text-emerald-600">Posted today</span>
+              {% elif job.days_posted == 1 %}
+                <span class="text-xs font-medium text-emerald-600">Posted yesterday</span>
+              {% elif job.days_posted <= 7 %}
+                <span class="text-xs font-medium text-emerald-600">{{ job.days_posted }}d ago</span>
+              {% elif job.days_posted <= 30 %}
+                <span class="text-xs text-amber-600">{{ job.days_posted }}d ago</span>
+              {% else %}
+                <span class="text-xs text-slate-400">{{ job.days_posted }}d ago</span>
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if job.ai_summary %}
+          <div class="text-xs text-slate-600 italic mt-1 leading-snug">{{ job.ai_summary }}</div>
+        {% endif %}
+
+        {# ── Compact action pill row ───────────────────────────────── #}
+        {% if view == 'active' %}
+        {%- set pill_base = "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border rounded-full bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-400 cursor-pointer select-none transition-colors border-slate-300" -%}
+        <div class="flex flex-wrap items-center gap-1.5 mt-2">
+
+          <!-- Notes pill -->
+          <details class="group">
+            <summary class="{{ pill_base }}">
+              <i data-lucide="notebook-pen" class="text-slate-500"></i>
+              <span>Notes</span>
+              {% if job.notes %}<span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>{% endif %}
+              <i data-lucide="chevron-down" class="!w-3 !h-3 text-slate-400 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="mt-2 ml-1">
+              <textarea name="notes"
+                        hx-post="/jobs/{{ job.id }}/notes"
+                        hx-trigger="change"
+                        hx-target="#note-saved-{{ job.id }}"
+                        hx-swap="innerHTML"
+                        rows="2"
+                        placeholder="Add notes…"
+                        class="w-full text-xs text-slate-700 placeholder-slate-300 border border-slate-200
+                               rounded px-2 py-1.5 resize-none focus:border-slate-400 focus:outline-none transition-colors">{{ job.notes or '' }}</textarea>
+              <span id="note-saved-{{ job.id }}" class="text-xs text-slate-400"></span>
+            </div>
+          </details>
+
+          <!-- Pitch pill -->
+          <details class="group">
+            <summary class="{{ pill_base }}">
+              <i data-lucide="pen-line" class="text-indigo-500"></i>
+              <span>Pitch</span>
+              {% if job.pitch %}<span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>{% endif %}
+              <i data-lucide="chevron-down" class="!w-3 !h-3 text-slate-400 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="mt-2 ml-1">{{ pitch_widget(job) }}</div>
+          </details>
+
+          <!-- Interview Prep pill -->
+          <details class="group">
+            <summary class="{{ pill_base }}">
+              <i data-lucide="mic" class="text-purple-500"></i>
+              <span>Prep</span>
+              {% if job.interview_prep %}<span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>{% endif %}
+              <i data-lucide="chevron-down" class="!w-3 !h-3 text-slate-400 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="mt-2 ml-1">{{ prep_widget(job) }}</div>
+          </details>
+
+          <!-- Tailor pill: paste draft resume + cover letter, critique vs this job -->
+          <details class="group">
+            <summary class="{{ pill_base }}">
+              <i data-lucide="scan-search" class="text-amber-500"></i>
+              <span>Tailor</span>
+              {% if job.tailor_feedback or job.draft_resume or job.draft_cover %}<span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>{% endif %}
+              <i data-lucide="chevron-down" class="!w-3 !h-3 text-slate-400 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="mt-2 ml-1">{{ tailor_widget(job) }}</div>
+          </details>
+
+          <!-- Salary/Date preview pill -->
+          <div id="preview-{{ job.id }}" class="inline">
+            <button hx-get="/jobs/{{ job.id }}/preview"
+                    hx-target="#preview-{{ job.id }}"
+                    hx-swap="outerHTML"
+                    class="{{ pill_base }}">
+              <i data-lucide="dollar-sign" class="text-emerald-500"></i>
+              <span>Salary / Date</span>
+              <i data-lucide="chevron-right" class="!w-3 !h-3 text-slate-400"></i>
+            </button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="flex flex-col items-end gap-1.5 flex-shrink-0 w-28 sm:w-36">
+        {% if view == 'active' %}{{ status_widget(job) }}{% endif %}
+        <div class="flex items-center gap-0.5">
+          <form method="post" action="/jobs/{{ job.id }}/star" class="inline">
+            <button type="submit"
+                    class="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md hover:bg-slate-100 transition-colors
+                           {% if job.starred %}text-amber-500{% else %}text-slate-300 hover:text-amber-500{% endif %}"
+                    title="{% if job.starred %}Unstar{% else %}Star{% endif %}">
+              <i data-lucide="star" class="!w-4 !h-4" {% if job.starred %}fill="currentColor"{% endif %}></i>
+            </button>
+          </form>
+          <form method="post" action="/jobs/{{ job.id }}/hide" class="inline">
+            <button type="submit"
+                    class="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                    title="Hide">
+              <i data-lucide="eye-off" class="!w-4 !h-4"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{# ── Floating bulk action bar (visible only when items are selected) ── #}
+{% if view == 'active' %}
+<div id="bulk-bar"
+     class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40
+            bg-slate-900 text-white rounded-full shadow-xl
+            px-3 py-1.5 flex items-center gap-2 transition-all duration-200
+            opacity-0 translate-y-6 pointer-events-none">
+  <span class="text-sm font-medium px-2"><span id="bulk-count">0</span> selected</span>
+  <span class="w-px h-5 bg-slate-700"></span>
+  <button onclick="bulkStar()"
+          class="inline-flex items-center gap-1 px-2.5 py-1 text-sm hover:bg-slate-800 rounded-full transition-colors"
+          title="Toggle star">
+    <i data-lucide="star" class="!w-3.5 !h-3.5"></i>
+    <span class="hidden sm:inline">Star</span>
+  </button>
+  <button onclick="bulkHide()"
+          class="inline-flex items-center gap-1 px-2.5 py-1 text-sm hover:bg-slate-800 rounded-full transition-colors"
+          title="Hide jobs">
+    <i data-lucide="eye-off" class="!w-3.5 !h-3.5"></i>
+    <span class="hidden sm:inline">Hide</span>
+  </button>
+  <div class="relative">
+    <button onclick="toggleBulkStatus()"
+            class="inline-flex items-center gap-1 px-2.5 py-1 text-sm hover:bg-slate-800 rounded-full transition-colors">
+      <i data-lucide="tag" class="!w-3.5 !h-3.5"></i>
+      <span class="hidden sm:inline">Status</span>
+      <i data-lucide="chevron-up" class="!w-3 !h-3"></i>
+    </button>
+    <div id="bulk-status-menu"
+         class="hidden absolute bottom-full mb-2 right-0
+                bg-white text-slate-700 rounded-lg shadow-xl
+                border border-slate-200 py-1 min-w-40">
+      <button onclick="bulkStatus('interested')"
+              class="block w-full px-3 py-1.5 text-sm text-left hover:bg-slate-50">
+        <span class="inline-block w-2 h-2 bg-slate-400 rounded-full mr-2 align-middle"></span>Interested
+      </button>
+      <button onclick="bulkStatus('applied')"
+              class="block w-full px-3 py-1.5 text-sm text-left hover:bg-slate-50">
+        <span class="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 align-middle"></span>Applied
+      </button>
+      <button onclick="bulkStatus('interviewing')"
+              class="block w-full px-3 py-1.5 text-sm text-left hover:bg-slate-50">
+        <span class="inline-block w-2 h-2 bg-purple-500 rounded-full mr-2 align-middle"></span>Interviewing
+      </button>
+      <button onclick="bulkStatus('passed')"
+              class="block w-full px-3 py-1.5 text-sm text-left hover:bg-slate-50">
+        <span class="inline-block w-2 h-2 bg-slate-300 rounded-full mr-2 align-middle"></span>Passed
+      </button>
+      <hr class="my-1 border-slate-100">
+      <button onclick="bulkStatus('')"
+              class="block w-full px-3 py-1.5 text-sm text-left text-slate-500 hover:bg-slate-50">
+        Clear status
+      </button>
+    </div>
+  </div>
+  <span class="w-px h-5 bg-slate-700"></span>
+  <button onclick="bulkClear()"
+          title="Clear selection"
+          class="inline-flex items-center justify-center w-7 h-7 hover:bg-slate-800 rounded-full transition-colors">
+    <i data-lucide="x" class="!w-3.5 !h-3.5"></i>
+  </button>
+</div>
+
+<script>
+(function() {
+  const bar = document.getElementById('bulk-bar');
+  const countEl = document.getElementById('bulk-count');
+  const statusMenu = document.getElementById('bulk-status-menu');
+
+  function selectedIds() {
+    return Array.from(document.querySelectorAll('.job-checkbox:checked'))
+      .map(cb => cb.dataset.jobId);
+  }
+
+  function updateBar() {
+    const n = selectedIds().length;
+    if (countEl) countEl.textContent = n;
+    if (!bar) return;
+    if (n > 0) {
+      bar.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+    } else {
+      bar.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+      if (statusMenu) statusMenu.classList.add('hidden');
+    }
+  }
+
+  async function bulkPost(url, extra) {
+    const ids = selectedIds();
+    if (!ids.length) return;
+    const form = new FormData();
+    ids.forEach(id => form.append('job_ids', id));
+    if (extra) Object.entries(extra).forEach(([k, v]) => form.append(k, v));
+    const r = await fetch(url, { method: 'POST', body: form });
+    if (r.ok) location.reload();
+  }
+
+  window.bulkStar = () => bulkPost('/jobs/bulk/star');
+  window.bulkHide = () => bulkPost('/jobs/bulk/hide');
+  window.bulkStatus = (status) => bulkPost('/jobs/bulk/status', { status });
+  window.toggleBulkStatus = () => statusMenu && statusMenu.classList.toggle('hidden');
+  window.bulkClear = () => {
+    document.querySelectorAll('.job-checkbox:checked').forEach(cb => cb.checked = false);
+    updateBar();
+  };
+
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('.job-checkbox')) updateBar();
+  });
+  document.addEventListener('click', (e) => {
+    if (statusMenu && !statusMenu.contains(e.target) &&
+        !e.target.closest('button[onclick="toggleBulkStatus()"]')) {
+      statusMenu.classList.add('hidden');
+    }
+  });
+})();
+</script>
+{% endif %}
+
+{% endblock %}

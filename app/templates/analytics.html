@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Analytics — Azimuth{% endblock %}
+{% block content %}
+
+<h1 class="text-xl font-bold mb-1 flex items-center gap-2">
+  <i data-lucide="bar-chart-3" class="!w-5 !h-5 text-slate-500"></i>
+  Analytics
+</h1>
+<p class="text-sm text-slate-500 mb-6">Insights across all tracked job postings.</p>
+
+<!-- Summary stat cards -->
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Active Jobs</div>
+    <div class="text-2xl font-bold">{{ total_active }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Removed</div>
+    <div class="text-2xl font-bold text-slate-400">{{ total_removed }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">AI Scored</div>
+    <div class="text-2xl font-bold text-indigo-600">{{ total_scored }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Avg Score</div>
+    <div class="text-2xl font-bold text-indigo-600">{{ avg_score }}%</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">With Salary</div>
+    <div class="text-2xl font-bold text-emerald-600">{{ with_salary }}</div>
+  </div>
+</div>
+
+<!-- Conversion funnel -->
+{% macro funnel_table(title, first_col, rows) %}
+<div class="min-w-0">
+  <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">{{ title }}</h3>
+  {% if rows %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-slate-500 border-b border-slate-200">
+          <th class="py-1.5 pr-3 font-medium">{{ first_col }}</th>
+          <th class="py-1.5 px-2 font-medium text-right">Applied</th>
+          <th class="py-1.5 px-2 font-medium text-right">Screens</th>
+          <th class="py-1.5 px-2 font-medium text-right">Interviews</th>
+          <th class="py-1.5 px-2 font-medium text-right">Offers</th>
+          <th class="py-1.5 pl-2 font-medium text-right">Screen rate</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for r in rows %}
+        <tr>
+          <td class="py-1.5 pr-3 font-medium text-slate-700">{{ r.label }}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">{{ r.applied }}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">{{ r.screen }}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">{{ r.interview }}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">{{ r.offer }}</td>
+          <td class="py-1.5 pl-2 text-right tabular-nums font-semibold
+                     {% if r.screen %}text-emerald-600{% else %}text-slate-400{% endif %}">{{ r.screen_rate }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-sm text-slate-500 italic">No applications logged yet.</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+<div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm mb-6">
+  <h2 class="text-sm font-semibold text-slate-700 mb-1">Conversion Funnel</h2>
+  <p class="text-xs text-slate-500 mb-4">
+    Every application you've logged, including postings that have since closed.
+    A screen is a recruiter or hiring-manager call. Set the channel on each
+    applied job from the dashboard.
+  </p>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    {{ funnel_table("By channel", "Channel", funnel_channels) }}
+    {{ funnel_table("By AI match score", "Score", funnel_bands) }}
+  </div>
+  <div class="mt-4 text-xs rounded-lg px-3 py-2
+              {% if funnel_ready.ready %}bg-emerald-50 text-emerald-800 border border-emerald-200
+              {% else %}bg-amber-50 text-amber-900 border border-amber-200{% endif %}">
+    {% if funnel_ready.ready %}
+      Enough data to judge the AI score: {{ funnel_ready.applications }} applications and
+      {{ funnel_ready.screens }} screens. If higher score bands don't show higher screen
+      rates above, the score isn't predicting outcomes.
+    {% else %}
+      Not enough data to judge the AI score yet:
+      {{ funnel_ready.applications }} of {{ funnel_ready.need_applications }} applications and
+      {{ funnel_ready.screens }} of {{ funnel_ready.need_screens }} screens.
+      Until then, treat the score as a way to cut noise, not as a prediction.
+    {% endif %}
+  </div>
+</div>
+
+<!-- Charts grid -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+  <!-- Pipeline funnel -->
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="text-sm font-semibold text-slate-700 mb-4">Application Pipeline</h2>
+    <div style="position:relative;height:200px">
+      <canvas id="pipelineChart"></canvas>
+    </div>
+    <p class="text-xs text-slate-400 mt-3">Active jobs you've marked in each tracking stage.</p>
+  </div>
+
+  <!-- Score distribution -->
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="text-sm font-semibold text-slate-700 mb-4">AI Match Score Distribution</h2>
+    <div style="position:relative;height:200px">
+      <canvas id="scoreChart"></canvas>
+    </div>
+    <p class="text-xs text-slate-400 mt-3">How active jobs are distributed across match score buckets.</p>
+  </div>
+
+  <!-- Active by company -->
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="text-sm font-semibold text-slate-700 mb-4">Active Openings by Company</h2>
+    <div style="position:relative;height:260px">
+      <canvas id="companyChart"></canvas>
+    </div>
+    <p class="text-xs text-slate-400 mt-3">Top 15 companies by active job count (non-hidden).</p>
+  </div>
+
+  <!-- New per week -->
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="text-sm font-semibold text-slate-700 mb-4">New Jobs per Week (Last 8 Weeks)</h2>
+    <div style="position:relative;height:260px">
+      <canvas id="weekChart"></canvas>
+    </div>
+    <p class="text-xs text-slate-400 mt-3">New postings seen each calendar week.</p>
+  </div>
+
+  <!-- Archive reasons -->
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm lg:col-span-2">
+    <h2 class="text-sm font-semibold text-slate-700 mb-4">Why You Passed</h2>
+    {% if reason_data_json != '[]' %}
+    <div style="position:relative;height:260px">
+      <canvas id="reasonChart"></canvas>
+    </div>
+    <p class="text-xs text-slate-400 mt-3">
+      Patterns in your rejection reasons. If "Bad location" tops this chart, your
+      target geography is probably too narrow. If "Low comp", consider raising
+      your filter floor.
+    </p>
+    {% else %}
+    <p class="text-sm text-slate-500 italic">
+      No archive reasons captured yet. As you mark jobs as Passed, pick a reason
+      from the dropdown — over time this chart shows the pattern in what you reject.
+    </p>
+    {% endif %}
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const pipelineLabels = {{ pipeline_labels_json | safe }};
+const pipelineData   = {{ pipeline_data_json   | safe }};
+const pipelineColors = {{ pipeline_colors_json | safe }};
+const scoreLabels    = {{ score_labels_json    | safe }};
+const scoreData      = {{ score_data_json      | safe }};
+const companyLabels  = {{ company_labels_json  | safe }};
+const companyData    = {{ company_data_json    | safe }};
+const weekLabels     = {{ week_labels_json     | safe }};
+const weekData       = {{ week_data_json       | safe }};
+const reasonLabels   = {{ reason_labels_json   | safe }};
+const reasonData     = {{ reason_data_json     | safe }};
+
+Chart.defaults.font.family = 'ui-sans-serif, system-ui, sans-serif';
+Chart.defaults.font.size   = 12;
+Chart.defaults.color       = '#64748b';
+
+// Pipeline — horizontal bar
+new Chart(document.getElementById('pipelineChart'), {
+  type: 'bar',
+  data: {
+    labels: pipelineLabels,
+    datasets: [{
+      data: pipelineData,
+      backgroundColor: pipelineColors,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// Score distribution — bar histogram
+const scoreColors = scoreData.map((_, i) => {
+  const mid = i * 10 + 5;
+  return mid >= 75 ? '#16a34a' : mid >= 50 ? '#f59e0b' : '#94a3b8';
+});
+new Chart(document.getElementById('scoreChart'), {
+  type: 'bar',
+  data: {
+    labels: scoreLabels,
+    datasets: [{
+      label: 'Jobs',
+      data: scoreData,
+      backgroundColor: scoreColors,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } }
+    }
+  }
+});
+
+// Active by company — horizontal bar
+new Chart(document.getElementById('companyChart'), {
+  type: 'bar',
+  data: {
+    labels: companyLabels,
+    datasets: [{
+      data: companyData,
+      backgroundColor: '#6366f1',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Archive reasons — horizontal bar
+if (reasonData.length > 0) {
+  new Chart(document.getElementById('reasonChart'), {
+    type: 'bar',
+    data: {
+      labels: reasonLabels,
+      datasets: [{
+        data: reasonData,
+        backgroundColor: '#f97316',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// New per week — line chart
+new Chart(document.getElementById('weekChart'), {
+  type: 'line',
+  data: {
+    labels: weekLabels,
+    datasets: [{
+      label: 'New jobs',
+      data: weekData,
+      borderColor: '#10b981',
+      backgroundColor: 'rgba(16,185,129,0.08)',
+      fill: true,
+      tension: 0.3,
+      pointBackgroundColor: '#10b981',
+      pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#f1f5f9' } },
+      y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } }
+    }
+  }
+});
+</script>
+
+{% endblock %}

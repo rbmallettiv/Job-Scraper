@@ -1,0 +1,155 @@
+/* Server-rendered pages inside the redesign's shell.
+   The shell classes (.sidebar, .topbar, .content, .badge, …) come from the
+   built dashboard stylesheet; these rules cover what only these pages need. */
+
+.content.page {
+  max-width: 1180px;
+}
+
+/* Page heading shown in the top bar */
+.topbar-title {
+  min-width: 0;
+  flex: 1;
+}
+.topbar-title h1 {
+  font-family: "Manrope", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-title h1 svg {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin: -3px 8px 0 0;
+  color: var(--green);
+  vertical-align: middle;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.topbar-actions .shell-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.topbar-actions .shell-button.primary {
+  border-color: transparent;
+  color: #fff;
+  background: var(--green);
+}
+.topbar-actions .shell-button.primary:hover {
+  background: var(--green-dark);
+}
+.topbar-actions .shell-button svg {
+  width: 16px;
+  height: 16px;
+}
+#scrape-progress:empty {
+  display: none;
+}
+
+/* Sidebar links that are not navigation */
+.sidebar-links {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.sidebar-links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #98a39e;
+  font-size: 13px;
+  text-decoration: none;
+}
+.sidebar-links a:hover {
+  color: #eef5f1;
+  background: #212925;
+}
+.sidebar-links a svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Page bodies still use Tailwind utilities; these soften the few patterns
+   the palette remap cannot reach. */
+.content.page h1,
+.content.page h2,
+.content.page h3 {
+  font-family: "Manrope", sans-serif;
+  letter-spacing: -0.02em;
+}
+.content.page .shadow-sm,
+.content.page .shadow {
+  box-shadow: none;
+}
+.content.page .rounded-xl,
+.content.page .rounded-lg {
+  border-radius: 12px;
+}
+.content.page input:not([type="checkbox"]):not([type="radio"]),
+.content.page select,
+.content.page textarea {
+  border-radius: 8px;
+}
+.content.page :where(input, select, textarea, button, a):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* Sign-in page */
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--canvas);
+}
+.auth-card {
+  width: min(380px, 100%);
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.auth-card .brand {
+  padding: 0 0 22px;
+  color: var(--ink);
+}
+.auth-card .brand span {
+  color: var(--muted);
+}
+
+@media (max-width: 940px) {
+  .topbar-title h1 {
+    font-size: 16px;
+  }
+  .topbar-actions .shell-button span {
+    display: none;
+  }
+  .topbar-actions .shell-button {
+    width: 38px;
+    justify-content: center;
+    padding: 0;
+  }
+}

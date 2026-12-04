@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ matrix.name }} — Decision{% endblock %}
+{% block content %}
+
+<div class="mb-4">
+  <a href="/decide" class="text-xs text-slate-500 hover:text-slate-900">← All decisions</a>
+</div>
+
+<form method="post" action="/decide/{{ matrix.id }}/save" class="space-y-6">
+  <!-- Matrix name -->
+  <div class="flex items-center justify-between gap-3">
+    <input name="name" value="{{ matrix.name }}" required maxlength="100"
+           class="text-xl font-bold bg-transparent border-0 border-b border-transparent
+                  focus:border-slate-300 focus:outline-none px-1 py-1 w-full">
+    <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded text-sm whitespace-nowrap">
+      Save
+    </button>
+  </div>
+
+  {# ── Results panel (computed) ────────────────────────────────────── #}
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="text-sm font-semibold text-slate-700 mb-3 uppercase tracking-wide">Ranking</h2>
+    {% if results %}
+      <div class="space-y-2">
+        {% set top_weighted = results[0].weighted if results[0].weighted > 0 else 1 %}
+        {% for r in results %}
+        <div>
+          <div class="flex items-center justify-between text-sm mb-0.5">
+            <div>
+              {% if loop.index == 1 %}
+                <span class="font-bold text-emerald-700">🥇 {{ r.name }}</span>
+              {% elif loop.index == 2 %}
+                <span class="font-semibold">🥈 {{ r.name }}</span>
+              {% elif loop.index == 3 %}
+                <span class="font-semibold">🥉 {{ r.name }}</span>
+              {% else %}
+                <span>{{ r.name }}</span>
+              {% endif %}
+            </div>
+            <div class="text-slate-700 font-mono text-xs">
+              {{ r.score }} / 10 <span class="text-slate-400">({{ "%.0f"|format(r.weighted) }})</span>
+            </div>
+          </div>
+          {% set bar_pct = (100 * r.weighted / top_weighted) if top_weighted > 0 else 0 %}
+          <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full
+                        {% if loop.index == 1 %}bg-emerald-500
+                        {% elif loop.index == 2 %}bg-slate-400
+                        {% else %}bg-slate-300{% endif %}"
+                 style="width:{{ bar_pct }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500 italic">Add options and criteria below, then Save.</p>
+    {% endif %}
+  </div>
+
+  {# ── Options ─────────────────────────────────────────────────────── #}
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wide">Options</h2>
+    </div>
+    <div class="space-y-3">
+      {% for opt in data.options %}
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input name="option_name_{{ loop.index0 }}" value="{{ opt.name }}" required maxlength="100"
+               placeholder="Option name (e.g. Anduril)"
+               class="px-3 py-2 border border-slate-300 rounded text-sm">
+        <input name="option_notes_{{ loop.index0 }}" value="{{ opt.notes }}" maxlength="300"
+               placeholder="Notes (optional)"
+               class="px-3 py-2 border border-slate-300 rounded text-sm md:col-span-2">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <button type="submit" formaction="/decide/{{ matrix.id }}/add-option" formmethod="post"
+          class="text-xs px-3 py-1 border border-slate-300 rounded text-slate-600 hover:bg-slate-50">
+    + Add option
+  </button>
+
+  {# ── Criteria ─────────────────────────────────────────────────────── #}
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wide mb-3">
+      Criteria (weight 1–10)
+    </h2>
+    <div class="space-y-2">
+      {% for cr in data.criteria %}
+      <div class="flex gap-3 items-center">
+        <input name="criterion_name_{{ loop.index0 }}" value="{{ cr.name }}" required maxlength="60"
+               class="flex-1 px-3 py-1.5 border border-slate-300 rounded text-sm">
+        <input name="criterion_weight_{{ loop.index0 }}" value="{{ cr.weight }}" type="number" min="1" max="10"
+               class="w-20 px-3 py-1.5 border border-slate-300 rounded text-sm text-center">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <button type="submit" formaction="/decide/{{ matrix.id }}/add-criterion" formmethod="post"
+          class="text-xs px-3 py-1 border border-slate-300 rounded text-slate-600 hover:bg-slate-50">
+    + Add criterion
+  </button>
+
+  {# ── Score grid ──────────────────────────────────────────────────── #}
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm overflow-x-auto">
+    <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wide mb-3">
+      Scores (1–10 per cell)
+    </h2>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-slate-200">
+          <th class="text-left py-2 pr-3 text-xs font-medium text-slate-500 uppercase tracking-wide">
+            Criterion
+          </th>
+          {% for opt in data.options %}
+          <th class="text-center py-2 px-2 text-xs font-medium text-slate-700">
+            {{ opt.name }}
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for cr in data.criteria %}
+        <tr class="border-b border-slate-100">
+          <td class="py-2 pr-3 text-slate-700">
+            {{ cr.name }} <span class="text-xs text-slate-400">(w{{ cr.weight }})</span>
+          </td>
+          {% for opt in data.options %}
+            {%- set oi = loop.index0 -%}
+            {%- set ci = loop.parent.loop.index0 -%}
+            {%- set score = data.scores.get(oi|string, {}).get(ci|string, 0) -%}
+          <td class="py-1.5 px-2 text-center">
+            <input name="score_{{ oi }}_{{ ci }}"
+                   value="{{ score }}" type="number" min="0" max="10"
+                   class="w-14 px-2 py-1 border border-slate-300 rounded text-sm text-center">
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="flex items-center gap-3 pt-2">
+    <button type="submit" class="px-5 py-2 bg-slate-900 text-white rounded text-sm font-medium">
+      Save & Recalculate
+    </button>
+    <a href="/decide" class="text-sm text-slate-600 hover:text-slate-900">Back to all decisions</a>
+  </div>
+</form>
+
+{% endblock %}

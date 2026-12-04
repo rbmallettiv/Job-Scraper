@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Azimuth{% endblock %}</title>
+
+  <!-- Installable-app packaging (Add to Home Screen) -->
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#171d1a">
+  <link rel="apple-touch-icon" href="/static/icons/azimuth-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Azimuth">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/azimuth-192.png">
+
+  <!-- Fonts (same as the dashboard) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+
+  <!-- Tailwind utilities for page bodies. Preflight is off: the dashboard
+       stylesheet below carries the reset, and its palette is mapped onto the
+       slate/emerald names the pages already use. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      corePlugins: { preflight: false },
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"DM Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            slate: {
+              50: '#f4f6f3', 100: '#eef2ef', 200: '#dde4df', 300: '#c3cfc8', 400: '#8d9993',
+              500: '#64716b', 600: '#4f5c55', 700: '#3a4641', 800: '#29332e', 900: '#17201d', 950: '#171d1a'
+            },
+            emerald: {
+              50: '#e7f2ed', 100: '#dcefe6', 200: '#bce6d3', 300: '#8fd6b5', 400: '#68bc98',
+              500: '#2f8f6b', 600: '#2d8062', 700: '#1c5f48', 800: '#184d3b', 900: '#163e2f'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  {% if shell_css %}<link rel="stylesheet" href="{{ shell_css }}">{% endif %}
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/pages.css">
+</head>
+<body>
+{% set body %}{% block content %}{% endblock %}{% endset %}
+{% if hide_nav %}
+<div class="auth-shell">
+  {{ body }}
+</div>
+{% else %}
+{% set active_path = request.url.path %}
+{% macro navlink(href, label, icon, exact=false) -%}
+  {%- set is_active = (active_path == href) if exact else (active_path == href or active_path.startswith(href + '/')) -%}
+  <a href="{{ href }}" class="{% if is_active %}active{% endif %}"{% if is_active %} aria-current="page"{% endif %}>
+    <i data-lucide="{{ icon }}"></i><span>{{ label }}</span>
+  </a>
+{%- endmacro %}
+<div class="app-shell">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i data-lucide="compass" style="width:21px;height:21px"></i></div>
+      <div>
+        <strong>AZIMUTH</strong>
+        <span>Career intelligence</span>
+      </div>
+      <button class="mobile-close" type="button" id="nav-close" aria-label="Close navigation">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <span class="nav-eyebrow">Workspace</span>
+      <a href="/next"><i data-lucide="layout-grid"></i><span>Dashboard</span></a>
+      {{ navlink('/recruiters', 'Recruiters', 'users') }}
+      {{ navlink('/stories', 'Stories', 'sparkles') }}
+      {{ navlink('/analytics', 'Analytics', 'activity') }}
+    </nav>
+
+    <nav class="main-nav tools" aria-label="Tools">
+      <span class="nav-eyebrow">Tools</span>
+      {{ navlink('/intel', 'Intel', 'radar') }}
+      {{ navlink('/moat', 'Moat', 'shield') }}
+      {{ navlink('/develop', 'Develop', 'trending-up') }}
+      {{ navlink('/decide', 'Decide', 'compass') }}
+      {{ navlink('/negotiate', 'Negotiate', 'target') }}
+      {{ navlink('/companies', 'Companies', 'building-2') }}
+      {{ navlink('/keywords', 'Filters', 'sliders-horizontal') }}
+      {{ navlink('/runs', 'History', 'history') }}
+      {{ navlink('/settings', 'Settings', 'settings') }}
+    </nav>
+
+    <div class="sidebar-bottom" style="margin-top:auto">
+      <div class="sidebar-links">
+        <a href="/jobs/add"><i data-lucide="plus"></i> Add a job by hand</a>
+        <a href="/export/all.zip"><i data-lucide="download"></i> Export all data</a>
+        <a href="/logout"><i data-lucide="log-out"></i> Sign out</a>
+      </div>
+    </div>
+  </aside>
+  <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+  <main id="main-content">
+    <header class="topbar">
+      <div class="mobile-brand">
+        <button type="button" id="nav-open" aria-label="Open navigation" aria-expanded="false">
+          <i data-lucide="menu" style="width:22px;height:22px"></i>
+        </button>
+      </div>
+      <div class="topbar-title">
+        <h1>{% block page_title %}{{ self.title() | replace(' — Azimuth', '') | replace(' · Azimuth', '') }}{% endblock %}</h1>
+      </div>
+      <div class="topbar-actions">
+        <div id="scrape-progress"></div>
+        <button class="shell-button primary" type="button"
+                hx-post="/scrape" hx-target="#scrape-progress" hx-swap="outerHTML">
+          <i data-lucide="radar"></i><span>Run scan</span>
+        </button>
+      </div>
+    </header>
+    <div class="content page">
+      {{ body }}
+    </div>
+  </main>
+</div>
+{% endif %}
+
+<script>
+  function refreshIcons() {
+    if (window.lucide) lucide.createIcons();
+  }
+  document.addEventListener('DOMContentLoaded', refreshIcons);
+  document.body.addEventListener('htmx:afterSwap', refreshIcons);
+  document.body.addEventListener('htmx:load', refreshIcons);
+
+  (function () {
+    var sidebar = document.getElementById('sidebar');
+    var scrim = document.getElementById('nav-scrim');
+    var open = document.getElementById('nav-open');
+    var close = document.getElementById('nav-close');
+    if (!sidebar || !open) return;
+    function setOpen(on) {
+      sidebar.classList.toggle('sidebar-open', on);
+      scrim.hidden = !on;
+      open.setAttribute('aria-expanded', String(on));
+      if (on) close.focus(); else open.focus();
+    }
+    open.addEventListener('click', function () { setOpen(true); });
+    close.addEventListener('click', function () { setOpen(false); });
+    scrim.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && sidebar.classList.contains('sidebar-open')) setOpen(false);
+    });
+  })();
+</script>
+</body>
+</html>

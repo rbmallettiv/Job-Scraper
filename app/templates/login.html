@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Azimuth{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <div class="brand">
+    <div class="brand-mark"><i data-lucide="compass" style="width:21px;height:21px"></i></div>
+    <div>
+      <strong>AZIMUTH</strong>
+      <span>Career intelligence</span>
+    </div>
+  </div>
+  <form method="post" action="/login">
+    <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Password</label>
+    <input id="password" type="password" name="password" autofocus autocomplete="current-password"
+           class="w-full px-3 py-2.5 border border-slate-200 rounded-lg mb-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+    {% if error %}<p class="text-sm text-rose-600 mb-3">{{ error }}</p>{% endif %}
+    <button type="submit" class="primary-action">Sign in</button>
+  </form>
+</div>
+{% endblock %}

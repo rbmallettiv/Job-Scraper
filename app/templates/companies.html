@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Companies — Azimuth{% endblock %}
+{% block content %}
+
+<h1 class="text-xl font-bold mb-4 flex items-center gap-2">
+  <i data-lucide="building-2" class="!w-5 !h-5 text-slate-500"></i>
+  Companies
+</h1>
+
+{% if request.query_params.get('err') == 'dup_url' %}
+<div class="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4 flex items-center gap-2 text-sm text-amber-900">
+  <i data-lucide="alert-triangle" class="!w-4 !h-4"></i>
+  Already tracking that URL as <strong>{{ request.query_params.get('existing') }}</strong>. Not added (would have caused duplicate "NEW" flags).
+</div>
+{% endif %}
+
+<!-- Add a company -->
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm mb-6">
+  <h2 class="text-sm font-semibold text-slate-700 mb-3">Add a company</h2>
+  <form method="post" action="/companies/add" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+    <input name="name" placeholder="Company name" required
+           class="md:col-span-3 px-3 py-2 border border-slate-300 rounded text-sm">
+    <input name="url" placeholder="Job board URL (Greenhouse, Lever, Ashby, iCIMS, Workday…)" required
+           class="md:col-span-7 px-3 py-2 border border-slate-300 rounded text-sm">
+    <label class="md:col-span-1 flex items-center gap-1.5 text-xs text-slate-600">
+      <input type="checkbox" name="ignore_location_filter"> Ignore loc
+    </label>
+    <button type="submit"
+            class="md:col-span-1 px-3 py-2 bg-slate-900 text-white rounded text-sm hover:bg-slate-800">
+      Add
+    </button>
+  </form>
+  <p class="text-xs text-slate-500 mt-2">
+    Auto-detected platforms:
+    Greenhouse (<code>boards.greenhouse.io/SLUG</code>),
+    Lever (<code>jobs.lever.co/SLUG</code>),
+    Ashby (<code>jobs.ashbyhq.com/SLUG</code>),
+    Teamtailor (<code>SLUG.teamtailor.com</code>),
+    iCIMS (<code>careers-SLUG.icims.com</code> — tries RSS, falls back to Playwright),
+    <strong>Workday</strong> (<code>TENANT.wd1.myworkdayjobs.com/SITE</code>),
+    <strong>LinkedIn</strong> (<code>linkedin.com/company/SLUG/jobs/</code> — personal use, may be blocked),
+    Dover (<code>app.dover.com/jobs/SLUG</code>).
+    Other sites fall back to Playwright.
+  </p>
+</div>
+
+<!-- Recommended Companies -->
+<details class="mb-6 group" open>
+  <summary class="flex items-center justify-between cursor-pointer
+                  bg-white border border-slate-200 rounded-lg px-4 py-3
+                  hover:bg-slate-50 select-none">
+    <div class="flex items-center gap-3">
+      <span class="font-semibold text-sm">Recommended Companies</span>
+      <span class="px-2 py-0.5 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">
+        Defense Tech VC Portfolios
+      </span>
+      {%- set new_count = recommended | rejectattr("name", "in", added_names) | list | length -%}
+      {% if new_count %}
+      <span class="px-2 py-0.5 text-xs bg-emerald-100 text-emerald-700 rounded-full">
+        {{ new_count }} not yet added
+      </span>
+      {% endif %}
+    </div>
+    <span class="text-slate-400 text-xs group-open:hidden">▶ Show</span>
+    <span class="text-slate-400 text-xs hidden group-open:inline">▼ Hide</span>
+  </summary>
+
+  <div class="border border-t-0 border-slate-200 rounded-b-lg bg-slate-50 p-4">
+    <p class="text-xs text-slate-500 mb-4">
+      Sourced from portfolios of a16z, Founders Fund, Shield Capital, Lux Capital, 8VC, DCVC, In-Q-Tel,
+      Paladin Capital, Marlinspike, Razor's Edge Ventures, Eclipse Ventures, General Catalyst, and other
+      top defense-tech investors.
+      URLs are best-guess — if a company returns 0 jobs after adding, verify the URL on their careers page.
+    </p>
+
+    {# Group by VC firm #}
+    {% set ns = namespace(last_vc="") %}
+    <div class="space-y-4">
+      {% for group_vc in ["a16z", "Founders Fund", "Shield Capital", "Lux Capital", "8VC", "DCVC", "In-Q-Tel", "Paladin Capital", "Marlinspike", "Razor's Edge Ventures", "Eclipse Ventures", "General Catalyst", "Public"] %}
+        {%- set ns = namespace(group_cos=[]) -%}
+        {%- for co in recommended -%}
+          {%- if group_vc in co.vc -%}
+            {%- set ns.group_cos = ns.group_cos + [co] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {% if ns.group_cos %}
+        <div>
+          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+            {{ group_vc }}
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+            {% for co in ns.group_cos %}
+            <div class="bg-white border border-slate-200 rounded-lg p-3 flex flex-col gap-2
+                        {% if co.name in added_names %}opacity-60{% endif %}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-medium text-sm truncate">{{ co.name }}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">{{ co.sector }}</div>
+                </div>
+                {% if co.name in added_names %}
+                  <span class="px-2 py-1 text-xs font-medium text-emerald-700
+                               bg-emerald-50 border border-emerald-200 rounded flex-shrink-0">
+                    ✓ Added
+                  </span>
+                {% else %}
+                  <button hx-post="/companies/recommended/add"
+                          hx-vals='{{ {"name": co.name, "url": co.url} | tojson }}'
+                          hx-target="this"
+                          hx-swap="outerHTML"
+                          class="px-2 py-1 text-xs bg-slate-900 text-white rounded
+                                 hover:bg-slate-700 flex-shrink-0">
+                    + Add
+                  </button>
+                {% endif %}
+              </div>
+              <div class="flex gap-1 flex-wrap">
+                <span class="px-1.5 py-0.5 text-[10px] bg-slate-100 text-slate-600 rounded">
+                  {{ co.platform }}
+                </span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</details>
+
+<!-- Your companies table -->
+{% if request.query_params.get('deleted') %}
+<div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mb-3 text-sm text-emerald-900">
+  Deleted {{ request.query_params.get('deleted') }} compan{{ 'y' if request.query_params.get('deleted') == '1' else 'ies' }} and their jobs.
+</div>
+{% endif %}
+
+<form id="bulk-delete-form" method="post" action="/companies/bulk-delete"
+      onsubmit="return confirmBulkDelete()"></form>
+
+<div id="bulk-bar"
+     class="hidden sticky top-2 z-20 mb-3 flex items-center justify-between gap-3
+            bg-rose-50 border border-rose-200 rounded-lg px-4 py-2.5 shadow-sm">
+  <span class="text-sm text-rose-900"><strong id="bulk-count">0</strong> selected</span>
+  <div class="flex items-center gap-2">
+    <button type="button" onclick="setAllCompanies(false)"
+            class="px-3 py-1.5 text-xs bg-white border border-slate-300 text-slate-700 rounded hover:bg-slate-50">
+      Clear
+    </button>
+    <button type="submit" form="bulk-delete-form"
+            class="px-3 py-1.5 text-xs font-medium bg-rose-600 text-white rounded hover:bg-rose-700">
+      Delete selected
+    </button>
+  </div>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-50 border-b border-slate-200">
+      <tr>
+        <th class="pl-4 pr-1 py-2 w-8">
+          <input type="checkbox" id="select-all-companies"
+                 class="w-4 h-4 accent-rose-600 cursor-pointer"
+                 onchange="setAllCompanies(this.checked)" aria-label="Select all companies">
+        </th>
+        <th class="text-left px-4 py-2 font-medium text-slate-600">Status</th>
+        <th class="text-left px-4 py-2 font-medium text-slate-600">Name</th>
+        <th class="text-left px-4 py-2 font-medium text-slate-600">URL</th>
+        <th class="text-right px-4 py-2 font-medium text-slate-600">Jobs</th>
+        <th class="text-right px-4 py-2 font-medium text-slate-600">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+    {% for co in companies %}
+      {% set mode = "display" %}
+      {% include "_company_row.html" %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+  function selectedCompanies() {
+    return [...document.querySelectorAll('.co-select:checked')];
+  }
+  function refreshBulkBar() {
+    const all = document.querySelectorAll('.co-select');
+    const sel = selectedCompanies();
+    document.getElementById('bulk-count').textContent = sel.length;
+    document.getElementById('bulk-bar').classList.toggle('hidden', sel.length === 0);
+    const master = document.getElementById('select-all-companies');
+    master.checked = all.length > 0 && sel.length === all.length;
+    master.indeterminate = sel.length > 0 && sel.length < all.length;
+  }
+  function setAllCompanies(on) {
+    document.querySelectorAll('.co-select').forEach(cb => { cb.checked = on; });
+    refreshBulkBar();
+  }
+  function confirmBulkDelete() {
+    const sel = selectedCompanies();
+    if (!sel.length) return false;
+    const jobs = sel.reduce((n, cb) => n + Number(cb.dataset.jobs || 0), 0);
+    const tracked = sel.filter(cb => Number(cb.dataset.tracked) > 0);
+    let msg = `Delete ${sel.length} compan${sel.length === 1 ? 'y' : 'ies'} and ${jobs} active job${jobs === 1 ? '' : 's'}?\n\n`
+            + sel.map(cb => '• ' + cb.dataset.name).join('\n');
+    if (tracked.length) {
+      msg += '\n\n⚠️ This also erases your tracked applications at: '
+           + tracked.map(cb => `${cb.dataset.name} (${cb.dataset.tracked})`).join(', ')
+           + '. Their rejection/interview history leaves Analytics for good.';
+    }
+    return confirm(msg);
+  }
+  // Delegated so rows swapped in by HTMX (edit → cancel/save) keep working
+  document.addEventListener('change', e => {
+    if (e.target.classList && e.target.classList.contains('co-select')) refreshBulkBar();
+  });
+  document.addEventListener('htmx:afterSwap', refreshBulkBar);
+</script>
+
+{% endblock %}

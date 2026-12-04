@@ -1,0 +1,13 @@
+{
+  "name": "Azimuth",
+  "short_name": "Azimuth",
+  "description": "Defense-tech PM job recon and pipeline",
+  "start_url": "/next",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "/static/icons/azimuth-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icons/azimuth-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

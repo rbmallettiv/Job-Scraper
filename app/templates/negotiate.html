@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Negotiate — Azimuth{% endblock %}
+{% block content %}
+
+<h1 class="text-xl font-bold mb-1 flex items-center gap-2">
+  <i data-lucide="handshake" class="!w-5 !h-5 text-slate-500"></i>
+  Negotiation Advisor
+</h1>
+<p class="text-sm text-slate-500 mb-6">
+  Drop in offer details — get a tactical counter-ask, a script for the recruiter
+  call, walk-away triggers, and clarifying questions before you accept. Your
+  TS/SCI clearance commands a $15–40K premium in cleared roles; we'll factor
+  that in.
+</p>
+
+{% if not ai_key_set %}
+  <p class="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded px-3 py-2 mb-4">
+    No Anthropic API key configured. Add one in Settings before using this tool.
+  </p>
+{% endif %}
+{% if error %}
+  <p class="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded px-3 py-2 mb-4">{{ error }}</p>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+  <!-- Offer input form -->
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="font-semibold mb-3">Offer Details</h2>
+    <form method="post" action="/negotiate" class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Company</label>
+          <input name="company" value="{{ inputs.company or '' }}"
+                 class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Role</label>
+          <input name="role" value="{{ inputs.role or '' }}"
+                 placeholder="Program Manager"
+                 class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Base Salary</label>
+          <input name="base_salary" value="{{ inputs.base_salary or '' }}"
+                 placeholder="$175,000"
+                 class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Bonus</label>
+          <input name="bonus" value="{{ inputs.bonus or '' }}"
+                 placeholder="15% target"
+                 class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Equity</label>
+          <input name="equity" value="{{ inputs.equity or '' }}"
+                 placeholder="0.25% / 4-year vest / 1yr cliff"
+                 class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Signing</label>
+          <input name="signing" value="{{ inputs.signing or '' }}"
+                 placeholder="$25,000"
+                 class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-medium text-slate-600 mb-1">Location</label>
+          <input name="location" value="{{ inputs.location or '' }}"
+                 placeholder="Costa Mesa, CA (hybrid 3d)"
+                 class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">
+          Other Details
+          <span class="text-slate-400 font-normal">(benefits, start date, NDA terms, refresh policy, relocation, anything else)</span>
+        </label>
+        <textarea name="other" rows="4"
+                  class="w-full px-3 py-2 border border-slate-300 rounded text-sm">{{ inputs.other or '' }}</textarea>
+      </div>
+      <button type="submit" {% if not ai_key_set %}disabled{% endif %}
+              class="px-4 py-2 bg-slate-900 text-white rounded text-sm font-medium disabled:opacity-50">
+        Generate Advice (15–25s)
+      </button>
+    </form>
+  </div>
+
+  <!-- Advice output -->
+  <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+    <h2 class="font-semibold mb-3">Tactical Advice</h2>
+    {% if advice %}
+      <button onclick="navigator.clipboard.writeText(document.getElementById('advice-text').innerText);this.textContent='✓ Copied';setTimeout(()=>this.textContent='Copy',1500)"
+              class="float-right text-xs px-2 py-0.5 text-slate-600 hover:text-slate-900 border border-slate-300 rounded hover:bg-slate-50">
+        Copy
+      </button>
+      <div id="advice-text" class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed font-mono">{{ advice }}</div>
+    {% else %}
+      <p class="text-sm text-slate-500 italic">
+        Fill in the form on the left and submit. Advice will appear here.
+      </p>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

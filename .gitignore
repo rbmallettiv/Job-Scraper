@@ -1,0 +1,23 @@
+# Secrets and personal data — never commit
+config.yaml
+.env
+*.db
+data/
+desc_cache.json
+seen_jobs.json
+transition/
+fly.toml
+PAUSED
+
+# One-off maintenance scripts and local Windows helpers
+_*.py
+*.bat
+
+# Build output and dependencies
+__pycache__/
+*.pyc
+.venv/
+venv/
+frontend/node_modules/
+frontend/dist/
+*.log

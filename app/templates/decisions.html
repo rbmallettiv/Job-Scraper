@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Decisions — Azimuth{% endblock %}
+{% block content %}
+
+<h1 class="text-xl font-bold mb-1 flex items-center gap-2">
+  <i data-lucide="scale" class="!w-5 !h-5 text-slate-500"></i>
+  Decision Matrix
+</h1>
+<p class="text-sm text-slate-500 mb-6">
+  Weighted-criteria scoring for when you have multiple offers (or finalists) in
+  hand. Forces structured thinking instead of going with whoever made you feel
+  best on the last call. Save them all — you can review later whether you made
+  the right call.
+</p>
+
+<div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm mb-6">
+  <h2 class="font-semibold mb-3">Start a New Decision</h2>
+  <form method="post" action="/decide/new" class="flex gap-2">
+    <input name="name" required maxlength="100" placeholder="e.g. Anduril vs Lockheed offer (Dec 2026)"
+           class="flex-1 px-3 py-2 border border-slate-300 rounded text-sm">
+    <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded text-sm">Create</button>
+  </form>
+</div>
+
+{% if matrices %}
+  <div class="text-xs text-slate-500 uppercase tracking-wider mb-2">
+    Saved Decisions ({{ matrices|length }})
+  </div>
+  <div class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+    {% for m in matrices %}
+    <div class="p-4 flex items-center justify-between">
+      <div>
+        <a href="/decide/{{ m.id }}" class="font-semibold text-blue-700 hover:underline">
+          {{ m.name }}
+        </a>
+        <div class="text-xs text-slate-500 mt-0.5">Updated {{ m.updated_at[:16] if m.updated_at else '' }}</div>
+      </div>
+      <form method="post" action="/decide/{{ m.id }}/delete"
+            onsubmit="return confirm('Delete this decision matrix?')">
+        <button type="submit"
+                class="px-2 py-1 text-xs text-slate-600 border border-slate-300 rounded hover:bg-rose-50 hover:text-rose-600">
+          Delete
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-8 text-center text-slate-500">
+    <p class="text-sm">No decision matrices yet.</p>
+  </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,126 @@
+# Legacy single-file mode (python main.py). The web app keeps its settings
+# in the database instead. Copy to config.yaml and fill in.
+email:
+  sender: you@example.com
+  recipient: you@example.com
+  app_password: xxxx xxxx xxxx xxxx
+keyword_groups:
+- - product manager
+  - program manager
+  - product owner
+  - product lead
+exclude_title_terms:
+- talent
+- recruiting
+- recruiter
+- human resources
+- ' hr '
+- logistics
+- supply chain
+- sourcing
+- procurement
+- contingent workforce
+- manufacturing
+- production
+- npi
+- deputy
+- legal
+- compliance
+- enablement
+- onboarding
+exclude_seniority:
+- senior
+- sr.
+- staff
+- principal
+- director
+- vice president
+- ' vp '
+- head of
+- executive
+- intern
+- internship
+- coordinator
+location_filter:
+- san francisco
+- oakland
+- berkeley
+- alameda
+- san jose
+- palo alto
+- mountain view
+- sunnyvale
+- santa clara
+- menlo park
+- redwood city
+- san mateo
+- fremont
+- south san francisco
+- emeryville
+- los angeles
+- el segundo
+- hawthorne
+- santa monica
+- culver city
+- long beach
+- torrance
+- pasadena
+- burbank
+- irvine
+- costa mesa
+- orange county
+- santa cruz
+- san diego
+- remote
+companies:
+- name: Palantir
+  url: https://jobs.lever.co/palantir
+- name: Anduril
+  url: https://boards.greenhouse.io/andurilindustries
+- name: Skydio
+  url: https://jobs.ashbyhq.com/skydio
+  ignore_location_filter: true
+- name: Scale AI
+  url: https://boards.greenhouse.io/scaleai
+- name: Applied Intuition
+  url: https://boards.greenhouse.io/appliedintuition
+- name: Shield AI
+  url: https://jobs.ashbyhq.com/shield-ai
+- name: Vannevar Labs
+  url: https://boards.greenhouse.io/vannevarlabs
+  ignore_location_filter: true
+- name: Rebellion Defense
+  url: https://boards.greenhouse.io/rebelliondefense
+- name: Primer AI
+  url: https://boards.greenhouse.io/primer
+- name: Epirus
+  url: https://boards.greenhouse.io/epirus
+- name: Saildrone
+  url: https://boards.greenhouse.io/saildrone
+- name: OpenAI
+  url: https://jobs.ashbyhq.com/openai
+  ignore_location_filter: true
+- name: Anthropic
+  url: https://boards.greenhouse.io/anthropic
+- name: AeroVironment
+  url: https://www.avinc.com/company/careers
+- name: Rocket Lab
+  url: https://boards.greenhouse.io/rocketlab
+- name: Relativity Space
+  url: https://boards.greenhouse.io/relativity
+- name: Planet Labs
+  url: https://boards.greenhouse.io/planetlabs
+- name: Capella Space
+  url: https://boards.greenhouse.io/capellaspace
+- name: Vast
+  url: https://jobs.ashbyhq.com/vast
+- name: Slingshot Aerospace
+  url: https://boards.greenhouse.io/slingshotaerospace
+- name: Govini
+  url: https://boards.greenhouse.io/govini
+- name: C3.ai
+  url: https://boards.greenhouse.io/c3iot
+- name: Joby Aviation
+  url: https://careers-jobyaviation.icims.com/jobs/search?ss=1
+- name: Hadrian
+  url: https://www.hadrian.co/careers
